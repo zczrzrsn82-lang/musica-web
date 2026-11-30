@@ -175,19 +175,6 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ currentRoute, onNavigate
               </li>
               <li>
                 <a
-                  href="/community-guidelines"
-                  data-path="safety-centre"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/community-guidelines');
-                  }}
-                  className="hover:text-white transition-colors"
-                >
-                  Safety Centre
-                </a>
-              </li>
-              <li>
-                <a
                   href="mailto:support.musica@gmail.com"
                   data-path="contact"
                   className="hover:text-white transition-colors"
