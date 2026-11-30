@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { DownloadModal } from './components/DownloadModal';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
+import { AdminPage } from './pages/AdminPage';
 import { CommunityGuidelinesPage } from './pages/CommunityGuidelinesPage';
 import { HomePage } from './pages/HomePage';
 import { IntelligencePage } from './pages/IntelligencePage';
@@ -22,6 +23,7 @@ function normalizePath(pathname: string): RoutePath {
   if (clean === '/privacy') return '/privacy';
   if (clean === '/community-guidelines') return '/community-guidelines';
   if (clean === '/terms') return '/terms';
+  if (clean === '/admin') return '/admin';
   return '/';
 }
 
@@ -32,6 +34,7 @@ const PAGE_TITLES: Record<RoutePath, string> = {
   '/privacy': 'Musica — Privacy Policy',
   '/community-guidelines': 'Musica — Community Guidelines',
   '/terms': 'Musica — Terms of Use',
+  '/admin': 'Musica — Newsletter Admin',
 };
 
 export default function App() {
@@ -116,6 +119,7 @@ export default function App() {
         )}
         {currentRoute === '/privacy' && <PrivacyPolicyPage onNavigate={navigate} />}
         {currentRoute === '/terms' && <TermsOfUsePage onNavigate={navigate} />}
+        {currentRoute === '/admin' && <AdminPage onNavigate={navigate} />}
       </div>
 
       <SiteFooter currentRoute={currentRoute} onNavigate={navigate} />

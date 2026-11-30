@@ -4,7 +4,8 @@ export type RoutePath =
   | '/musica-room'
   | '/privacy'
   | '/community-guidelines'
-  | '/terms';
+  | '/terms'
+  | '/admin';
 
 export interface NavigateOptions {
   hash?: string;
