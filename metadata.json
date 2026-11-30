@@ -1,0 +1,6 @@
+{
+  "name": "Musica",
+  "description": "Connecting people musically and socially. Discover what your friends are listening to, express your musical identity, and experience music together.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

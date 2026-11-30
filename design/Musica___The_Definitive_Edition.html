@@ -1,0 +1,667 @@
+<!DOCTYPE html><html class="scroll-smooth overflow-x-hidden" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Musica — Music Brings Us Together</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .brand-glow {
+      box-shadow: 0 0 50px -10px rgba(210, 69, 154, 0.35);
+    }
+    .device-shadow {
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1);
+    }
+    .device-hero-shadow {
+      box-shadow: 0 35px 80px -20px rgba(210, 69, 154, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.16);
+    }
+    .orbit-ring {
+      position: absolute;
+      border-radius: 9999px;
+      border: 1px dashed rgba(210, 69, 154, 0.25);
+      pointer-events: none;
+    }
+
+    /* Weather Animations for Live Atmosphere Viewport */
+    @keyframes sunSpinPulse {
+      0% { transform: rotate(0deg) scale(1); filter: drop-shadow(0 0 25px rgba(255, 175, 55, 0.6)); }
+      50% { transform: rotate(180deg) scale(1.08); filter: drop-shadow(0 0 45px rgba(255, 130, 45, 0.9)); }
+      100% { transform: rotate(360deg) scale(1); filter: drop-shadow(0 0 25px rgba(255, 175, 55, 0.6)); }
+    }
+    .anim-sun {
+      animation: sunSpinPulse 18s linear infinite;
+    }
+
+    @keyframes cloudDrift1 {
+      0% { transform: translateX(-40%); }
+      50% { transform: translateX(40%); }
+      100% { transform: translateX(-40%); }
+    }
+    @keyframes cloudDrift2 {
+      0% { transform: translateX(30%); }
+      50% { transform: translateX(-35%); }
+      100% { transform: translateX(30%); }
+    }
+    .anim-cloud-1 { animation: cloudDrift1 22s ease-in-out infinite; }
+    .anim-cloud-2 { animation: cloudDrift2 28s ease-in-out infinite; }
+
+    @keyframes rainFall {
+      0% { transform: translateY(-120%) translateX(-8px); opacity: 0; }
+      20% { opacity: 0.9; }
+      80% { opacity: 0.9; }
+      100% { transform: translateY(220px) translateX(8px); opacity: 0; }
+    }
+    .anim-raindrop {
+      animation: rainFall 0.85s linear infinite;
+    }
+
+    @keyframes lightningFlash {
+      0%, 89%, 93%, 97%, 100% { opacity: 0; }
+      90%, 92% { opacity: 0.95; }
+      94%, 96% { opacity: 0.75; }
+    }
+    .anim-lightning-flash {
+      animation: lightningFlash 4.5s ease-in-out infinite;
+    }
+
+    @keyframes snowFall {
+      0% { transform: translateY(-20px) translateX(0); opacity: 0; }
+      15% { opacity: 0.9; }
+      50% { transform: translateY(110px) translateX(14px); }
+      85% { opacity: 0.9; }
+      100% { transform: translateY(220px) translateX(-10px); opacity: 0; }
+    }
+    .anim-snowflake {
+      animation: snowFall 3.8s ease-in-out infinite;
+    }
+
+    @keyframes fogWave1 {
+      0% { transform: translateX(-25%) translateY(0); opacity: 0.35; }
+      50% { transform: translateX(25%) translateY(-8px); opacity: 0.7; }
+      100% { transform: translateX(-25%) translateY(0); opacity: 0.35; }
+    }
+    @keyframes fogWave2 {
+      0% { transform: translateX(20%) translateY(-5px); opacity: 0.4; }
+      50% { transform: translateX(-20%) translateY(5px); opacity: 0.65; }
+      100% { transform: translateX(20%) translateY(-5px); opacity: 0.4; }
+    }
+    .anim-fog-1 { animation: fogWave1 14s ease-in-out infinite; }
+    .anim-fog-2 { animation: fogWave2 18s ease-in-out infinite; }
+
+    @keyframes windGust {
+      0% { transform: translateX(-150%) scaleX(0.5); opacity: 0; }
+      30% { opacity: 0.8; }
+      70% { opacity: 0.8; }
+      100% { transform: translateX(260%) scaleX(1.3); opacity: 0; }
+    }
+    .anim-wind-streak {
+      animation: windGust 1.7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    @keyframes rippleEffect {
+      0% { transform: scale(0.2); opacity: 0.9; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+    .anim-ripple {
+      animation: rippleEffect 2.2s ease-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-[#0d0208] text-white selection:bg-[#d2459a] selection:text-white min-h-screen overflow-x-hidden relative" data-mode="connect">
+<!-- Ambient Glow Backdrops -->
+<div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+<div class="absolute -top-[20%] left-1/2 -translate-x-1/2 w-[1000px] h-[700px] bg-gradient-to-b from-[#e6007e]/15 via-[#d2459a]/10 to-transparent blur-[160px]"></div>
+<div class="absolute top-[35%] -left-[200px] w-[600px] h-[600px] bg-[#d2459a]/10 blur-[180px]"></div>
+<div class="absolute top-[65%] -right-[200px] w-[700px] h-[700px] bg-[#730046]/15 blur-[180px]"></div>
+</div>
+<!-- NAVIGATION HEADER -->
+<header class="sticky top-0 z-50 bg-[#12020b]/80 backdrop-blur-md border-b border-white/10 transition-all duration-300">
+<div class="max-w-7xl mx-auto px-6 lg:px-8 h-20 flex items-center justify-between">
+<!-- Logo + Brand -->
+<a class="flex items-center gap-3 group" href="/ ">
+<img alt="Musica" class="h-8 w-8 rounded-lg object-cover shadow-md shadow-[#d2459a]/30 group-hover:scale-105 transition-transform" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDtwevcuBZV_Lp-y5Z0OxPaC0gedAyW4P_hTU4JYMGMNz8Ywdq1b_NnqPCjuhdhlxCnwsPhTKf0dGbOg5sxk7fhMzFikixOePFg0Br6Pehj_014Av92Jp4fbWftdtMc5P5DH5ZgCNumnQfdcIWaahKV6uTWA2Pm5NZ0ED5g8RX6DPruf6icgpo3Y2QktfhIxI4jS0qSI5qtnaGmuJSR6N8xxeMnv5RKJshwCAoB31Esn_w7ekQfSkuxkA">
+<span class="text-xl font-bold tracking-tight text-white">Musica</span>
+</a>
+<!-- Desktop Nav -->
+<nav class="hidden lg:flex items-center gap-7 text-sm font-medium text-white/70">
+<a class="hover:text-white transition-colors" href="#overview">Overview</a>
+<a class="hover:text-white transition-colors" href="#friends">Friends</a>
+<a class="hover:text-white transition-colors" href="#groups">Groups</a>
+<a class="hover:text-white transition-colors" href="#sound-map">Sound Map</a>
+<a class="hover:text-white transition-colors" href="#live-atmosphere">Live Atmosphere</a>
+<a class="hover:text-white transition-colors" href="#intelligence">Intelligence</a>
+<a class="hover:text-white transition-colors" href="#story">Our Story</a>
+<a class="hover:text-white transition-colors" href="/privacy">Privacy Policy</a><a class="hover:text-white transition-colors" href="/terms">Terms of Use</a></nav>
+<!-- CTA -->
+<div class="flex items-center gap-4">
+<a class="inline-flex items-center justify-center bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] text-white font-medium px-5 py-2.5 rounded-full hover:opacity-90 shadow-lg shadow-[#d2459a]/25 transition active:scale-95 text-xs sm:text-sm" href="#download">
+          Download Musica
+        </a>
+</div>
+</div>
+</header>
+<main class="relative z-10">
+<!-- HERO SECTION -->
+<section class="relative pt-20 pb-24 md:pt-28 md:pb-32 overflow-hidden" id="overview">
+<div class="max-w-7xl mx-auto px-6 lg:px-8 text-center">
+<div class="max-w-3xl mx-auto mb-16">
+<h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight leading-none text-white mb-6">Music brings<br><span class="bg-gradient-to-r from-white via-white/95 to-[#ffafd6] bg-clip-text text-transparent">us together.</span></h1>
+<p class="text-base sm:text-xl text-white/80 font-normal leading-relaxed mb-8 max-w-2xl mx-auto">
+            Connecting people musically and socially. Discover what your friends are listening to. Express your musical identity. Experience music together.
+          </p>
+<div class="flex flex-wrap items-center justify-center gap-4">
+<a class="inline-flex items-center gap-2.5 bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] text-white font-semibold px-8 py-3.5 rounded-full hover:opacity-95 shadow-xl shadow-[#d2459a]/30 transition transform hover:-translate-y-0.5 active:scale-95 text-sm sm:text-base" href="#download"><svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.85c.62-.77 1.05-1.84.93-2.92-1 .04-2.18.67-2.88 1.48-.56.64-1.05 1.73-.92 2.79 1.12.09 2.25-.58 2.87-1.35z"></path></svg><span>Download Musica</span></a>
+<a class="px-7 py-3.5 rounded-full border border-white/15 bg-white/[0.04] text-white/90 font-medium hover:bg-white/[0.08] hover:text-white transition text-sm sm:text-base backdrop-blur-sm" href="#dashboard">
+              Explore Musica →
+            </a>
+</div>
+</div>
+<!-- Triple-Device Showcase -->
+<div class="relative max-w-5xl mx-auto pt-6">
+<div class="relative flex items-center justify-center min-h-[380px] sm:min-h-[520px] md:min-h-[560px] w-full max-w-full overflow-hidden"><div class="absolute left-0 sm:left-6 md:left-12 lg:left-20 top-10 sm:top-12 w-[140px] sm:w-[220px] md:w-[260px] -rotate-6 transition-transform duration-500 hover:-rotate-2 z-10 block opacity-75 sm:opacity-90 hover:opacity-100"><div class="rounded-2xl sm:rounded-3xl overflow-hidden device-shadow bg-[#150310] p-1 sm:p-1.5 border border-white/10"><img alt="Friends Activity Screen" class="w-full h-auto rounded-[16px] sm:rounded-[22px] block object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDFiW7hf0lgAaBfqd8FDNBHGQWZKKzm-wzvGEr2gSSipUWER0u7LJSjE2anpLLf_gEFLEbKGnjdi89Io5lKYTH6seng-SUSF-nZzIKLcUvfo-9SxqCKisPOB7qxo5kMOLfqwuSV20vQFUJJzdFHzFTeutpyirosUGCPfGPuEMgfa-WfXsPEOkWEdsMvUoApL6XvcqJFTbGa-nEFu987RnzCS1p2i00eoDR_26qUGXwVhRbaydQrLUVwzw"></div></div><div class="relative z-30 w-[200px] sm:w-[280px] md:w-[320px] transform hover:scale-[1.02] transition-transform duration-500"><div class="rounded-2xl sm:rounded-3xl overflow-hidden device-hero-shadow bg-[#1b0314] p-1.5 sm:p-2 border border-white/20"><img alt="Musica Dashboard Experience" class="w-full h-auto rounded-[16px] sm:rounded-[22px] block object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCBdUpWHKSukO76nL7ngyojhBHLBV7EDUOpF3hwPImJZIbNS7f4TBYlzv5IlYr8msj_yb-W6jpUOcQDPwECft6XSSEMl_rjQy-lUFBLEAfJUixJZpq_EXu2F7mVEPgJUMiLLOSMMg_V6c7dRB72jpQ80mX3ZJLrcJVxajLYb49RHz1trOrBU_2bhyapJgJp3NPAN9WgodLOOqAkhIkUDsLBboxAPrjr5LBLu0NbREm6j8Uy3bFrpx3zQQ"></div></div><div class="absolute right-0 sm:right-6 md:right-12 lg:right-20 top-8 sm:top-10 w-[140px] sm:w-[220px] md:w-[260px] rotate-6 transition-transform duration-500 hover:rotate-2 z-10 block opacity-75 sm:opacity-90 hover:opacity-100"><div class="rounded-2xl sm:rounded-3xl overflow-hidden device-shadow bg-[#150310] p-1 sm:p-1.5 border border-white/10"><img alt="Sound Map Screen" class="w-full h-auto rounded-[16px] sm:rounded-[22px] block object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBNj3blwnkrQ7eHAh0W82j4-DH0CGd02C9jQI8zywDOl-k_1EpKQBoIttvfkRDMIzsxMmjU_hgLdY9dfYTabqkJBiYGjnMRhjloio2OVSLtddQKsX7930IKOjmiTumsnWJ4cHHPJgifpcVyOtzKmk_DR5ZmaTfk4fIHo2A7HPHnQ1V10o8-mEct26axx6d0XBhmmqEKau4pHdWsCH2CHaguJeZcX4yVdWTt7LiL_SVFKy3eDOZECxEf5w"></div></div></div>
+</div>
+</div>
+</section>
+<!-- FEATURE 1: PERSONALISED DASHBOARD -->
+<section class="py-24 border-t border-white/10 relative" id="dashboard">
+<div class="max-w-7xl mx-auto px-6 lg:px-8">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+<!-- Text -->
+<div class="lg:col-span-6 space-y-6">
+
+<h2 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-tight">
+              Make music<br>yours.
+            </h2>
+<p class="text-base sm:text-lg text-white/80 leading-relaxed font-normal">
+              Your music says something about you. Personalise your dashboard with your favourite songs, albums, photographs and listening activity, creating a space that feels uniquely yours.
+            </p>
+<div class="pt-4 space-y-5">
+<div class="flex items-start gap-4">
+<div>
+<h3 class="text-lg font-bold text-white mb-1">Default or CD Display</h3>
+<p class="text-sm sm:text-base text-white/60 leading-relaxed">Choose between the default display or a CD version which spins when a song is playing.</p>
+</div></div>
+<div class="flex items-start gap-4">
+
+<div>
+<h3 class="text-lg font-bold text-white mb-1">Active Listening Moods</h3>
+<p class="text-sm sm:text-base text-white/60 leading-relaxed">Sync your current obsession directly into your profile space without friction.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Side-by-side devices -->
+<div class="lg:col-span-6 flex items-center justify-center gap-3 sm:gap-6 relative pt-4 lg:pt-0 max-w-full overflow-hidden"><div class="w-[150px] sm:w-[200px] md:w-[240px] rounded-2xl sm:rounded-3xl overflow-hidden device-shadow bg-[#180312] p-1.5 border border-white/10 -rotate-2 hover:rotate-0 transition-transform duration-500 shrink-0"><img alt="Radiohead Creep Album Artwork" class="w-full h-auto rounded-[16px] sm:rounded-[20px] block object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA3vQeKUW5J9GTFQzWmSuEvEeEXU0ZU7nuXhQwm3UP8phg-drsitg1RlGbBJHWLwhecIRUT0z93fIx6gKYb8rVukwA9ULcqWtMcmyyir4XbNlar8qinyBm8g7p1KGrkGIkwalFril8yqBFdoI9jsOKLfSilffbgyW0_h85ZCg96aS9nVaWB7IoNY4D9hZbl485SFG6jFfqdf8w6ujR5MhJXRxoTBu8d25h_vlXKDVnQQRPh82TQpZPzXw"></div><div class="w-[160px] sm:w-[220px] md:w-[260px] rounded-2xl sm:rounded-3xl overflow-hidden device-hero-shadow bg-[#1c0316] p-1.5 border border-white/20 rotate-3 sm:mt-10 hover:rotate-0 transition-transform duration-500 shrink-0"><img alt="Musica Dashboard FINNEAS" class="w-full h-auto rounded-[16px] sm:rounded-[20px] block object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCBdUpWHKSukO76nL7ngyojhBHLBV7EDUOpF3hwPImJZIbNS7f4TBYlzv5IlYr8msj_yb-W6jpUOcQDPwECft6XSSEMl_rjQy-lUFBLEAfJUixJZpq_EXu2F7mVEPgJUMiLLOSMMg_V6c7dRB72jpQ80mX3ZJLrcJVxajLYb49RHz1trOrBU_2bhyapJgJp3NPAN9WgodLOOqAkhIkUDsLBboxAPrjr5LBLu0NbREm6j8Uy3bFrpx3zQQ"></div></div>
+</div>
+</div>
+</section>
+<!-- FEATURE 2: FRIENDS & GROUPS -->
+<section class="py-24 border-t border-white/10 relative bg-[#0e0209]/60" id="friends">
+<div class="max-w-7xl mx-auto px-6 lg:px-8">
+<div class="max-w-3xl mb-16">
+
+<h2 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-tight mb-4">
+            Good music is better<br>together.
+          </h2>
+<p class="text-base sm:text-lg text-white/80 leading-relaxed font-normal">
+            See what your friends are listening to, discover shared interests and bring your conversations and music together.
+          </p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12" id="groups">
+<!-- Card A: Friends -->
+<div class="rounded-3xl border border-white/10 bg-white/[0.02] p-8 flex flex-col justify-between hover:border-white/20 transition group">
+<div class="mb-8">
+<h3 class="text-2xl font-bold text-white mb-2">Friends</h3>
+<p class="text-white/70 text-sm sm:text-base leading-relaxed">
+                Discover your friends’ listening activity and connect through music in real time as tracks play.
+              </p>
+</div>
+<div class="flex items-center justify-center pt-2">
+<div class="w-[220px] sm:w-[260px] rounded-3xl overflow-hidden device-shadow bg-[#160210] p-1.5 border border-white/10 group-hover:scale-[1.02] transition-transform duration-500">
+<img alt="Musica Friends Activity" class="w-full h-auto rounded-[20px] block object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDFiW7hf0lgAaBfqd8FDNBHGQWZKKzm-wzvGEr2gSSipUWER0u7LJSjE2anpLLf_gEFLEbKGnjdi89Io5lKYTH6seng-SUSF-nZzIKLcUvfo-9SxqCKisPOB7qxo5kMOLfqwuSV20vQFUJJzdFHzFTeutpyirosUGCPfGPuEMgfa-WfXsPEOkWEdsMvUoApL6XvcqJFTbGa-nEFu987RnzCS1p2i00eoDR_26qUGXwVhRbaydQrLUVwzw">
+</div>
+</div>
+</div>
+<!-- Card B: Groups -->
+<div class="rounded-3xl border border-white/10 bg-white/[0.02] p-8 flex flex-col justify-between hover:border-white/20 transition group">
+<div class="mb-8">
+<h3 class="text-2xl font-bold text-white mb-2">Groups</h3>
+<p class="text-white/70 text-sm sm:text-base leading-relaxed">
+                Create dedicated spaces for conversations, shared listening, community music queues and instant reactions.
+              </p>
+</div>
+<div class="flex items-center justify-center pt-2">
+<div class="w-[220px] sm:w-[260px] rounded-3xl overflow-hidden device-shadow bg-[#160210] p-1.5 border border-white/10 group-hover:scale-[1.02] transition-transform duration-500">
+<img alt="Musica Groups" class="w-full h-auto rounded-[20px] block object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAfuxc3UzTZ1K8RH05p5MOqkpU8eg-qptJX1OLAR1rIixESLemChUjnuH-5vy9HKMHfcJRg33kQV9xkxWfhnb1tjceJsPk-N_bt9geKtkTX9w4CjJDDAG5HGQTOhIRmvga5VNXmhE-AxOPxdk8MH_0hnHRZUS4fOsxbYcbKFCE5HoQ1dWgfnvIzv8TiswG58frLZ1FEjIOasYLgEwj__upXoLkWyZTk2t3EbD1bwLZSLBNC9QRuJvMGTw">
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- FEATURE 3: SOUND MAP -->
+<section class="py-28 border-t border-white/10 relative overflow-hidden text-center" id="sound-map">
+<!-- Orbital rings -->
+<div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+<div class="orbit-ring w-[320px] h-[320px]"></div>
+<div class="orbit-ring w-[520px] h-[520px] opacity-75"></div>
+<div class="orbit-ring w-[760px] h-[760px] opacity-50"></div>
+<div class="orbit-ring w-[1020px] h-[1020px] opacity-30"></div>
+<div class="w-[450px] h-[450px] rounded-full bg-[#d2459a]/15 blur-[140px]"></div>
+</div>
+<div class="max-w-7xl mx-auto px-6 lg:px-8 relative z-10">
+<div class="max-w-3xl mx-auto mb-14">
+
+<h2 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-tight mb-5">
+            Your music has its own<br>universe.
+          </h2>
+<p class="text-base sm:text-lg text-white/80 leading-relaxed font-normal">
+            Explore your musical identity through Sound Map, an interactive visual experience that brings your listening history, favourite genres and music discovery together into orbital harmony.
+          </p>
+</div>
+<!-- Center Visual Mockup -->
+<div class="max-w-[280px] sm:max-w-[320px] mx-auto mb-6">
+<div class="rounded-3xl overflow-hidden device-hero-shadow bg-[#160210] p-2 border border-white/20 hover:scale-[1.01] transition-transform duration-500">
+<img alt="Musica Sound Map Screen" class="w-full h-auto rounded-[20px] block object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBNj3blwnkrQ7eHAh0W82j4-DH0CGd02C9jQI8zywDOl-k_1EpKQBoIttvfkRDMIzsxMmjU_hgLdY9dfYTabqkJBiYGjnMRhjloio2OVSLtddQKsX7930IKOjmiTumsnWJ4cHHPJgifpcVyOtzKmk_DR5ZmaTfk4fIHo2A7HPHnQ1V10o8-mEct26axx6d0XBhmmqEKau4pHdWsCH2CHaguJeZcX4yVdWTt7LiL_SVFKy3eDOZECxEf5w">
+</div>
+</div>
+<p class="text-xs sm:text-sm text-white/50 max-w-md mx-auto">
+          Mapped continuously from your streaming taste — Pop, Alternative, Hip-Hop, R&amp;B and beyond.
+        </p>
+</div>
+</section>
+<!-- FEATURE 4: LIVE ATMOSPHERE & SHARE CARDS -->
+<section class="py-24 border-t border-white/10 relative" id="live-atmosphere">
+<div class="max-w-7xl mx-auto px-6 lg:px-8">
+<div class="max-w-3xl mb-16">
+
+<h2 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-tight mb-4">
+            Feel every moment. Share<br>every song.
+          </h2>
+<p class="text-base sm:text-lg text-white/80 leading-relaxed font-normal">
+            Music is rooted in time and feeling. Discover two expressive features designed to bring your sensory world and personal taste into harmony.
+          </p>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+<!-- Left Subcard: Live Atmosphere (Interactive Viewport) -->
+<div class="lg:col-span-6 rounded-3xl border border-white/10 bg-white/[0.02] p-8 flex flex-col justify-between">
+<div class="space-y-4 mb-6">
+<div class="flex items-center justify-between">
+<h3 class="text-2xl font-bold text-white">Your surroundings. Your soundtrack.</h3>
+
+</div>
+<p class="text-white/70 text-sm sm:text-base leading-relaxed">
+                Live Atmosphere responds in real time to the world around you, subtly altering your listening environment to evoke the mood outside your window.
+              </p>
+<!-- Weather condition pills -->
+<div class="pt-2 flex flex-wrap gap-2" id="weather-pills-container"><button class="weather-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 bg-white/[0.06] border border-white/10 text-white/80 hover:text-white hover:bg-white/10" data-weather="sun">Sun</button><button class="weather-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 bg-white/[0.06] border border-white/10 text-white/80 hover:text-white hover:bg-white/10" data-weather="cloudy">Cloudy</button><button class="weather-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 bg-white/[0.06] border border-white/10 text-white/80 hover:text-white hover:bg-white/10" data-weather="rain">Rain</button><button class="weather-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 bg-[#d2459a] text-white shadow-md shadow-[#d2459a]/40 scale-105" data-weather="lightning">Lightning</button><button class="weather-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 bg-white/[0.06] border border-white/10 text-white/80 hover:text-white hover:bg-white/10" data-weather="snow">Snow</button><button class="weather-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 bg-white/[0.06] border border-white/10 text-white/80 hover:text-white hover:bg-white/10" data-weather="fog">Fog</button><button class="weather-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 bg-white/[0.06] border border-white/10 text-white/80 hover:text-white hover:bg-white/10" data-weather="wind">Wind</button><button class="weather-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 bg-white/[0.06] border border-white/10 text-white/80 hover:text-white hover:bg-white/10" data-weather="storm">Storm</button></div>
+</div>
+<!-- Atmosphere illustrative preview box & interactive viewport -->
+<div class="relative rounded-2xl border border-white/15 overflow-hidden transition-all duration-700 p-6 min-h-[220px] flex flex-col justify-between" id="atmosphere-viewport">
+<!-- Ambient Dynamic Background Gradients -->
+<div class="absolute inset-0 transition-opacity duration-700 bg-gradient-to-br from-[#ff7a00]/30 via-[#d2459a]/25 to-[#1a0212]" id="bg-sun" style="opacity: 0;"></div>
+<div class="absolute inset-0 transition-opacity duration-700 opacity-0 bg-gradient-to-br from-[#404c5e]/40 via-[#271d33]/50 to-[#0e0714]" id="bg-cloudy" style="opacity: 0;"></div>
+<div class="absolute inset-0 transition-opacity duration-700 opacity-0 bg-gradient-to-br from-[#102d44]/50 via-[#181a38]/60 to-[#090b14]" id="bg-rain" style="opacity: 0;"></div>
+<div class="absolute inset-0 transition-opacity duration-700 opacity-0 bg-gradient-to-br from-[#231545]/60 via-[#130722]/80 to-[#08020d]" id="bg-lightning" style="opacity: 1;"></div>
+<div class="absolute inset-0 transition-opacity duration-700 opacity-0 bg-gradient-to-br from-[#3b5370]/35 via-[#231530]/40 to-[#0d0914]" id="bg-snow" style="opacity: 0;"></div>
+<div class="absolute inset-0 transition-opacity duration-700 opacity-0 bg-gradient-to-br from-[#41424e]/40 via-[#26202e]/50 to-[#120a17]" id="bg-fog" style="opacity: 0;"></div>
+<div class="absolute inset-0 transition-opacity duration-700 opacity-0 bg-gradient-to-br from-[#184852]/35 via-[#251b3a]/45 to-[#0b0c16]" id="bg-wind" style="opacity: 0;"></div>
+<div class="absolute inset-0 transition-opacity duration-700 opacity-0 bg-gradient-to-br from-[#2a133d]/70 via-[#150a24]/90 to-[#06020c]" id="bg-storm" style="opacity: 0;"></div>
+<!-- Lightning Flash Overlay -->
+<div class="absolute inset-0 bg-white pointer-events-none transition-opacity duration-100 z-20 hidden" id="lightning-flash-layer" style="opacity: 0;"></div>
+<!-- WEATHER GRAPHICS LAYER -->
+<div class="absolute inset-0 pointer-events-none overflow-hidden z-10" id="weather-anim-container">
+<!-- 1. SUN SCENE -->
+<div class="weather-scene w-full h-full relative hidden" id="scene-sun">
+<div class="absolute -top-10 -right-10 w-44 h-44 rounded-full bg-amber-400/20 blur-2xl"></div>
+<div class="absolute top-4 right-6 anim-sun">
+<svg class="w-20 h-20 text-amber-300 stroke-current" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
+<circle cx="12" cy="12" fill="#ffd043" fill-opacity="0.25" r="5"></circle>
+<line stroke-linecap="round" x1="12" x2="12" y1="1" y2="3"></line>
+<line stroke-linecap="round" x1="12" x2="12" y1="21" y2="23"></line>
+<line stroke-linecap="round" x1="4.22" x2="5.64" y1="4.22" y2="5.64"></line>
+<line stroke-linecap="round" x1="18.36" x2="19.78" y1="18.36" y2="19.78"></line>
+<line stroke-linecap="round" x1="1" x2="3" y1="12" y2="12"></line>
+<line stroke-linecap="round" x1="21" x2="23" y1="12" y2="12"></line>
+<line stroke-linecap="round" x1="4.22" x2="5.64" y1="19.78" y2="18.36"></line>
+<line stroke-linecap="round" x1="18.36" x2="19.78" y1="5.64" y2="4.22"></line>
+</svg>
+</div>
+</div>
+<!-- 2. CLOUDY SCENE -->
+<div class="weather-scene w-full h-full relative hidden" id="scene-cloudy">
+<div class="anim-cloud-1 absolute top-3 left-10 text-white/30">
+<svg class="w-32 h-20 fill-white/20 filter drop-shadow-lg" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"></path></svg>
+</div>
+<div class="anim-cloud-2 absolute top-10 right-8 text-white/20">
+<svg class="w-40 h-24 fill-white/15 filter drop-shadow-md" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"></path></svg>
+</div>
+</div>
+<!-- 3. RAIN SCENE -->
+<div class="weather-scene w-full h-full relative hidden" id="scene-rain">
+<!-- Falling rain strokes -->
+<div class="anim-raindrop absolute top-0 left-[18%] w-0.5 h-6 bg-cyan-300/60 rounded-full" style="animation-delay: 0s;"></div>
+<div class="anim-raindrop absolute top-0 left-[32%] w-0.5 h-8 bg-cyan-200/70 rounded-full" style="animation-delay: 0.25s;"></div>
+<div class="anim-raindrop absolute top-0 left-[48%] w-0.5 h-5 bg-cyan-300/50 rounded-full" style="animation-delay: 0.5s;"></div>
+<div class="anim-raindrop absolute top-0 left-[64%] w-0.5 h-9 bg-cyan-200/80 rounded-full" style="animation-delay: 0.15s;"></div>
+<div class="anim-raindrop absolute top-0 left-[78%] w-0.5 h-7 bg-cyan-300/60 rounded-full" style="animation-delay: 0.4s;"></div>
+<div class="anim-raindrop absolute top-0 left-[90%] w-0.5 h-6 bg-cyan-400/50 rounded-full" style="animation-delay: 0.65s;"></div>
+<!-- Surface Rain Ripples -->
+<div class="absolute bottom-4 left-1/4 w-8 h-2 rounded-full border border-cyan-300/40 anim-ripple"></div>
+<div class="absolute bottom-6 right-1/3 w-10 h-2.5 rounded-full border border-cyan-300/30 anim-ripple" style="animation-delay: 1.1s;"></div>
+</div>
+<!-- 4. LIGHTNING SCENE -->
+<div class="weather-scene w-full h-full relative" id="scene-lightning">
+<div class="absolute top-2 right-12 text-yellow-300 anim-lightning-flash">
+<svg class="w-16 h-28 filter drop-shadow-[0_0_20px_rgba(250,204,21,0.9)]" fill="currentColor" viewBox="0 0 24 24">
+<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+</svg>
+</div>
+<div class="anim-cloud-1 absolute -top-4 right-4 text-purple-300/25">
+<svg class="w-36 h-20 fill-current" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"></path></svg>
+</div>
+</div>
+<!-- 5. SNOW SCENE -->
+<div class="weather-scene w-full h-full relative hidden" id="scene-snow">
+<div class="anim-snowflake absolute top-0 left-[15%] text-white text-xs select-none">❄</div>
+<div class="anim-snowflake absolute top-0 left-[30%] text-white/80 text-[10px] select-none">✻</div>
+<div class="anim-snowflake absolute top-0 left-[48%] text-white text-sm select-none">❄</div>
+<div class="anim-snowflake absolute top-0 left-[68%] text-white/90 text-xs select-none">•</div>
+<div class="anim-snowflake absolute top-0 left-[82%] text-white/75 text-[11px] select-none">✻</div>
+<div class="anim-snowflake absolute top-0 left-[92%] text-white text-sm select-none">❄</div>
+</div>
+<!-- 6. FOG SCENE -->
+<div class="weather-scene w-full h-full relative hidden" id="scene-fog">
+<div class="anim-fog-1 absolute top-4 -left-10 w-[140%] h-12 bg-gradient-to-r from-transparent via-white/20 to-transparent blur-md rounded-full"></div>
+<div class="anim-fog-2 absolute top-14 -left-12 w-[130%] h-14 bg-gradient-to-r from-transparent via-white/25 to-transparent blur-lg rounded-full"></div>
+<div class="anim-fog-1 absolute top-24 -left-6 w-[120%] h-12 bg-gradient-to-r from-transparent via-purple-200/20 to-transparent blur-md rounded-full" style="animation-delay: -5s;"></div>
+</div>
+<!-- 7. WIND SCENE -->
+<div class="weather-scene w-full h-full relative hidden" id="scene-wind">
+<div class="anim-wind-streak absolute top-8 left-0 w-36 h-[2px] bg-gradient-to-r from-transparent via-teal-200/80 to-transparent rounded-full" style="animation-delay: 0s;"></div>
+<div class="anim-wind-streak absolute top-14 left-0 w-52 h-[1.5px] bg-gradient-to-r from-transparent via-cyan-200/90 to-transparent rounded-full" style="animation-delay: 0.6s;"></div>
+<div class="anim-wind-streak absolute top-20 left-0 w-44 h-[2px] bg-gradient-to-r from-transparent via-emerald-200/70 to-transparent rounded-full" style="animation-delay: 1.1s;"></div>
+<div class="anim-wind-streak absolute top-28 left-0 w-40 h-[1.5px] bg-gradient-to-r from-transparent via-teal-300/80 to-transparent rounded-full" style="animation-delay: 0.3s;"></div>
+</div>
+<!-- 8. STORM SCENE -->
+<div class="weather-scene w-full h-full relative hidden" id="scene-storm">
+<!-- Rain overlay -->
+<div class="anim-raindrop absolute top-0 left-[20%] w-0.5 h-8 bg-blue-300/70 rounded-full" style="animation-delay: 0.1s;"></div>
+<div class="anim-raindrop absolute top-0 left-[42%] w-0.5 h-10 bg-indigo-200/80 rounded-full" style="animation-delay: 0.35s;"></div>
+<div class="anim-raindrop absolute top-0 left-[68%] w-0.5 h-7 bg-blue-300/70 rounded-full" style="animation-delay: 0.2s;"></div>
+<div class="anim-raindrop absolute top-0 left-[85%] w-0.5 h-9 bg-purple-200/80 rounded-full" style="animation-delay: 0.5s;"></div>
+<!-- Heavy thunder cloud -->
+<div class="anim-cloud-1 absolute top-1 left-4 text-purple-400/30">
+<svg class="w-36 h-20 fill-current" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"></path></svg>
+</div>
+<!-- Lightning bolt -->
+<div class="absolute top-4 right-10 text-yellow-300 anim-lightning-flash">
+<svg class="w-14 h-24 filter drop-shadow-[0_0_25px_rgba(250,204,21,1)]" fill="currentColor" viewBox="0 0 24 24">
+<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+</svg>
+</div>
+</div>
+</div>
+<!-- Foreground Meta Info -->
+
+<div class="relative z-30 pt-8"></div>
+</div>
+</div>
+<!-- Right Subcard: Share Cards -->
+<div class="lg:col-span-6 rounded-3xl border border-white/10 bg-white/[0.02] p-8 flex flex-col justify-between">
+<div class="space-y-4 mb-6">
+<h3 class="text-2xl font-bold text-white">Share Cards</h3>
+<p class="text-white/70 text-sm sm:text-base leading-relaxed">
+                Turn your favourite tracks and musical moments into personalised visuals that you can share beyond Musica.
+              </p>
+</div>
+<!-- Embedded Share Card Preview -->
+<div class="flex items-center justify-center pt-2">
+<div class="w-[200px] sm:w-[240px] rounded-3xl overflow-hidden device-shadow bg-[#160210] p-1.5 border border-white/15 hover:scale-[1.02] transition-transform duration-500">
+<img alt="Radiohead Creep Share Card" class="w-full h-auto rounded-[20px] block object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD4n91H1tk9qfHWu7_7_y620tgLS4_qD4tYEulEOlQNeaLc0mjlVrHYtsc9o6KkzGZO-KXZT817Q0EFNgJRLVZVL-3FLhXVFg1rGvscWFidiwMv3Ync6IfCmVRmJ2aP_lcBDhV_aitFrRWBJiyfdkhoFXu3ids6xFLQUGdPBeD0L8ccWcTo0E0bHgNcfXxtWc0zP9A7YLTMwR4xOOJkF6nJbBIN6WMtF_mv739nj9-PUjxK21sBHXAsvg">
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- FEATURE 5: MUSICA INTELLIGENCE -->
+<section class="py-24 border-t border-white/10 relative" id="intelligence">
+<div class="max-w-7xl mx-auto px-6 lg:px-8">
+<div class="max-w-3xl mx-auto text-center mb-14">
+
+<h2 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-tight mb-5">
+            Go beyond listening.
+          </h2>
+<p class="text-base sm:text-lg text-white/80 leading-relaxed font-normal">
+            Discover more about the music you love with Musica Intelligence, a language-model-powered experience designed to support music discovery and exploration.
+          </p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto"><div class="rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.04] to-white/[0.01] p-8 text-left space-y-4 hover:border-white/20 transition"><div class="w-10 h-10 rounded-2xl bg-[#d2459a]/20 text-[#ffafd6] flex items-center justify-center"><svg class="w-5 h-5 stroke-current fill-none stroke-2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="2" x2="22" y1="12" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg></div><h3 class="text-xl font-bold text-white">Music Discovery</h3><p class="text-sm text-white/70 leading-relaxed">Context-aware musical recommendations, deep album lore, historical timelines and artist backstories tailored to your vibe.</p></div><div class="rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.04] to-white/[0.01] p-8 text-left space-y-4 hover:border-white/20 transition"><div class="w-10 h-10 rounded-2xl bg-[#e6007e]/20 text-[#ffafd6] flex items-center justify-center"><svg class="w-5 h-5 stroke-current fill-none stroke-2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></div><h3 class="text-xl font-bold text-white">Community Safety</h3><p class="text-sm text-white/70 leading-relaxed">Musica Intelligence works behind the scenes to help keep Musica safe and welcoming. Rather than simply flagging individual words, it looks at the context of conversations to help distinguish between a genuine argument, friends joking around or someone quoting their favourite song lyrics. It’s designed to understand the difference, making moderation fairer while giving people the freedom to express themselves and enjoy music together.</p></div></div><div class="pt-10 text-center"><a class="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-white/15 bg-white/[0.04] text-white/90 font-medium hover:bg-white/[0.08] hover:text-white transition text-sm backdrop-blur-sm group" href="/intelligence"><span>See more details</span><span class="group-hover:translate-x-1 transition-transform">→</span></a></div>
+</div>
+</section>
+<!-- FEATURE 6: OUR STORY -->
+<section class="py-24 border-t border-white/10 relative bg-[#0e0209]/40" id="story">
+<div class="max-w-7xl mx-auto px-6 lg:px-8">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+<!-- Text / Narrative -->
+<div class="lg:col-span-7 space-y-6">
+
+<h2 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-tight">
+              Built in Cork.<br>Made for music.
+            </h2>
+<div class="space-y-4 text-base sm:text-lg text-white/80 leading-relaxed font-normal">
+<p>
+                Musica was founded and engineered by <strong class="text-white font-semibold">Rhys Kavanagh</strong>, a 16-year-old self-taught developer from Cork, Ireland.
+              </p>
+<p>
+                Created from an unapologetic passion for music and technology. Musica was born out of frustration with cold, solitary streaming algorithms. We believe music has always been a communal language — something best enjoyed, debated and shared with others.
+              </p>
+</div>
+<!-- Quote card -->
+<div class="pt-4">
+<div class="rounded-2xl border border-white/10 bg-white/[0.03] p-5 flex items-center gap-4">
+<img alt="Musica Emblem" class="w-11 h-11 rounded-xl object-cover shrink-0" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDtwevcuBZV_Lp-y5Z0OxPaC0gedAyW4P_hTU4JYMGMNz8Ywdq1b_NnqPCjuhdhlxCnwsPhTKf0dGbOg5sxk7fhMzFikixOePFg0Br6Pehj_014Av92Jp4fbWftdtMc5P5DH5ZgCNumnQfdcIWaahKV6uTWA2Pm5NZ0ED5g8RX6DPruf6icgpo3Y2QktfhIxI4jS0qSI5qtnaGmuJSR6N8xxeMnv5RKJshwCAoB31Esn_w7ekQfSkuxkA">
+<p class="text-sm font-medium text-white/90 italic">
+                  “Connecting people through something they already love.”
+                </p>
+</div>
+</div>
+</div>
+<!-- Official Musica Launch Logo Visual -->
+<div class="lg:col-span-5 flex items-center justify-center">
+<div class="relative w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center">
+<div class="absolute inset-0 rounded-full bg-[#d2459a]/25 blur-3xl pointer-events-none"></div>
+<div class="relative z-10 w-44 h-44 sm:w-56 sm:h-56 rounded-3xl overflow-hidden device-hero-shadow p-1.5 border border-white/20 transform hover:scale-105 transition-transform duration-500">
+<img alt="Musica Launch Logo" class="w-full h-full object-cover rounded-[20px]" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDtwevcuBZV_Lp-y5Z0OxPaC0gedAyW4P_hTU4JYMGMNz8Ywdq1b_NnqPCjuhdhlxCnwsPhTKf0dGbOg5sxk7fhMzFikixOePFg0Br6Pehj_014Av92Jp4fbWftdtMc5P5DH5ZgCNumnQfdcIWaahKV6uTWA2Pm5NZ0ED5g8RX6DPruf6icgpo3Y2QktfhIxI4jS0qSI5qtnaGmuJSR6N8xxeMnv5RKJshwCAoB31Esn_w7ekQfSkuxkA">
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- FINAL CALL TO ACTION -->
+<section class="py-28 border-t border-white/10 relative text-center overflow-hidden" id="download">
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[400px] bg-gradient-to-r from-[#d2459a]/25 via-[#e6007e]/20 to-transparent blur-[160px] pointer-events-none"></div>
+<div class="max-w-4xl mx-auto px-6 lg:px-8 relative z-10">
+<h2 class="text-5xl sm:text-7xl font-extrabold tracking-tight text-white leading-none mb-6">
+          Find your people.<br>Through music.
+        </h2>
+<p class="text-lg sm:text-2xl text-white/80 font-medium mb-10 tracking-tight">
+          Your music. Your identity. Your people.
+        </p>
+<div class="flex items-center justify-center">
+<a class="inline-flex items-center gap-3 px-8 py-4 rounded-full text-base font-semibold text-white bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] hover:opacity-95 shadow-2xl shadow-[#d2459a]/35 hover:scale-[1.02] active:scale-95 transition-all" href="#">
+<!-- Apple Icon -->
+<svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+<path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.85c.62-.77 1.05-1.84.93-2.92-1 .04-2.18.67-2.88 1.48-.56.64-1.05 1.73-.92 2.79 1.12.09 2.25-.58 2.87-1.35z"></path>
+</svg>
+<span>Download Musica on the App Store</span>
+</a>
+</div>
+</div>
+</section>
+</main>
+<!-- FOOTER -->
+<footer class="border-t border-white/10 py-16 text-sm text-white/60 bg-[#0a0106] relative z-10">
+<div class="max-w-7xl mx-auto px-6 lg:px-8">
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-8 lg:gap-10 mb-14"><div class="col-span-1 sm:col-span-2 md:col-span-2 space-y-4"><div class="flex items-center gap-3"><img alt="Musica Logo" class="h-8 w-8 rounded-lg object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDtwevcuBZV_Lp-y5Z0OxPaC0gedAyW4P_hTU4JYMGMNz8Ywdq1b_NnqPCjuhdhlxCnwsPhTKf0dGbOg5sxk7fhMzFikixOePFg0Br6Pehj_014Av92Jp4fbWftdtMc5P5DH5ZgCNumnQfdcIWaahKV6uTWA2Pm5NZ0ED5g8RX6DPruf6icgpo3Y2QktfhIxI4jS0qSI5qtnaGmuJSR6N8xxeMnv5RKJshwCAoB31Esn_w7ekQfSkuxkA"><span class="text-xl font-bold tracking-tight text-white">Musica</span></div><p class="text-sm text-white/60 max-w-sm leading-relaxed">Connecting people musically and socially. Discover what your friends are listening to, express your identity and experience music together.</p></div><div><h4 class="text-sm font-semibold text-white mb-4">Explore</h4><ul class="space-y-2.5 text-sm"><li><a class="hover:text-white transition-colors" href="#dashboard">Dashboard</a></li><li><a class="hover:text-white transition-colors" href="#friends">Friends</a></li><li><a class="hover:text-white transition-colors" href="#groups">Groups</a></li><li><a class="hover:text-white transition-colors" href="#sound-map">Sound Map</a></li><li><a class="hover:text-white transition-colors" href="#live-atmosphere">Live Atmosphere</a></li><li><a class="hover:text-white transition-colors" href="#live-atmosphere">Share Cards</a></li><li><a class="hover:text-white transition-colors" href="#intelligence">Musica Intelligence</a></li></ul></div><div><h4 class="text-sm font-semibold text-white mb-4">Information</h4><ul class="space-y-2.5 text-sm"><li><a class="hover:text-white transition-colors" href="#story">About</a></li><li><a class="hover:text-white transition-colors" href="mailto:support@musicagmail.com">Support</a></li><li><a class="hover:text-white transition-colors" href="mailto:contact@musica.app">Contact</a></li></ul></div><div><h4 class="text-sm font-semibold text-white mb-4">Legal</h4><ul class="space-y-2.5 text-sm"><li><a class="hover:text-white transition-colors" href="/privacy">Privacy Policy</a></li><li><a class="hover:text-white transition-colors" href="/terms">Terms of Use</a></li><li><a class="hover:text-white transition-colors" href="/community-guidelines">Community Guidelines</a></li></ul></div></div>
+<!-- Bottom Bar -->
+<div class="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/40">
+<p>© 2026 Musica. Built in Cork, Ireland.</p>
+<p class="text-white/60">Engineered by Rhys Kavanagh</p>
+</div>
+</div>
+</footer>
+<!-- Interactive Live Atmosphere Controller Script -->
+<script>
+  (function() {
+    const weatherData = {
+      sun: {
+        tagline: "Solar Radiance",
+        title: "Sunlit Resonance",
+        desc: "Warm solar illumination enhances acoustic intimacy, casting sunlit amber radiance across your player.",
+        icon: '<svg class="w-5 h-5 stroke-current fill-none stroke-2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>'
+      },
+      cloudy: {
+        tagline: "Overcast Bloom",
+        title: "Layered Drift",
+        desc: "Translucent cloud layers float across deep plum gradients, creating a subdued, thoughtful listening space.",
+        icon: '<svg class="w-5 h-5 stroke-current fill-none stroke-2" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path></svg>'
+      },
+      rain: {
+        tagline: "Precipitation Rhythm",
+        title: "Liquid Cadence",
+        desc: "Animated rainfall cascades and gentle puddle ripples pulse in sync with the tempo of your queue.",
+        icon: '<svg class="w-5 h-5 stroke-current fill-none stroke-2" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path><path d="M16 14v6"></path><path d="M8 14v6"></path><path d="M12 16v6"></path></svg>'
+      },
+      lightning: {
+        tagline: "Electric Discharge",
+        title: "Surge & Strike",
+        desc: "Sudden high-voltage flashes illuminate the viewport, punctuating powerful synth drops and bass hits.",
+        icon: '<svg class="w-5 h-5 stroke-current fill-none stroke-2" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>'
+      },
+      snow: {
+        tagline: "Crystalline Calm",
+        title: "Glacial Quiet",
+        desc: "Soft drifting flakes float weightlessly down the interface, settling your playback in serene stillness.",
+        icon: '<svg class="w-5 h-5 stroke-current fill-none stroke-2" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"></line></svg>'
+      },
+      fog: {
+        tagline: "Atmospheric Vapor",
+        title: "Ethereal Mist",
+        desc: "Velvety low-hanging mist wafts across your display, wrapping ambient and lo-fi tracks in moody warmth.",
+        icon: '<svg class="w-5 h-5 stroke-current fill-none stroke-2" viewBox="0 0 24 24"><path d="M4 14h16"></path><path d="M4 18h16"></path><path d="M4 10h16"></path></svg>'
+      },
+      wind: {
+        tagline: "Velocity Flow",
+        title: "Kinetic Stream",
+        desc: "Horizontal aerodynamic velocity streaks sweep through your viewport, channeling rapid energy and motion.",
+        icon: '<svg class="w-5 h-5 stroke-current fill-none stroke-2" viewBox="0 0 24 24"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"></path><path d="M9.6 4.6A2 2 0 1 1 11 8H2"></path><path d="M12.6 19.4A2 2 0 1 0 14 16H2"></path></svg>'
+      },
+      storm: {
+        tagline: "Tempest Dynamic",
+        title: "Thunderous Depth",
+        desc: "Intense downpours layered with periodic electrical thunder bursts for raw, visceral sonic intensity.",
+        icon: '<svg class="w-5 h-5 stroke-current fill-none stroke-2" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path><polygon points="13 15 10 20 12 20 11 24 15 18 13 18 13 15"></polygon></svg>'
+      }
+    };
+
+    const buttons = document.querySelectorAll('.weather-btn');
+    const taglineEl = document.getElementById('weather-tagline');
+    const titleEl = document.getElementById('weather-title');
+    const descEl = document.getElementById('weather-description');
+    const iconContainer = document.getElementById('viewport-icon');
+    const flashLayer = document.getElementById('lightning-flash-layer');
+
+    let flashInterval = null;
+
+    function triggerLightningBurst() {
+      if (!flashLayer) return;
+      flashLayer.classList.remove('hidden');
+      flashLayer.style.opacity = '0.7';
+      setTimeout(() => {
+        flashLayer.style.opacity = '0';
+        setTimeout(() => {
+          flashLayer.style.opacity = '0.9';
+          setTimeout(() => {
+            flashLayer.style.opacity = '0';
+            setTimeout(() => {
+              flashLayer.classList.add('hidden');
+            }, 100);
+          }, 80);
+        }, 60);
+      }, 70);
+    }
+
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.getAttribute('data-weather');
+        const info = weatherData[type];
+        if (!info) return;
+
+        // Button active state styling
+        buttons.forEach(b => {
+          b.className = "weather-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 bg-white/[0.06] border border-white/10 text-white/80 hover:text-white hover:bg-white/10";
+        });
+        btn.className = "weather-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 bg-[#d2459a] text-white shadow-md shadow-[#d2459a]/40 scale-105";
+
+        // Background switching
+        Object.keys(weatherData).forEach(wKey => {
+          const bg = document.getElementById('bg-' + wKey);
+          if (bg) {
+            bg.style.opacity = (wKey === type) ? '1' : '0';
+          }
+        });
+
+        // Scene animation toggle
+        Object.keys(weatherData).forEach(wKey => {
+          const sc = document.getElementById('scene-' + wKey);
+          if (sc) {
+            if (wKey === type) {
+              sc.classList.remove('hidden');
+            } else {
+              sc.classList.add('hidden');
+            }
+          }
+        });
+
+        // Update texts & icon
+        taglineEl.textContent = info.tagline;
+        titleEl.textContent = info.title;
+        descEl.textContent = info.desc;
+        iconContainer.innerHTML = info.icon;
+
+        // Periodic flash burst for lightning or storm
+        if (flashInterval) {
+          clearInterval(flashInterval);
+          flashInterval = null;
+        }
+
+        if (type === 'lightning' || type === 'storm') {
+          triggerLightningBurst();
+          flashInterval = setInterval(() => {
+            triggerLightningBurst();
+          }, 4500);
+        } else {
+          flashLayer.classList.add('hidden');
+        }
+      });
+    });
+  })();
+</script>
+
+
+
+
+
+
+
+
+</body></html>

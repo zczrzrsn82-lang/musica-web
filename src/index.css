@@ -1,0 +1,236 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-headline: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-label: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-obsidian: #07060b;
+  --color-obsidian-card: #0f0e16;
+  --color-obsidian-elevated: #171524;
+  --color-obsidian-hover: #201c32;
+  --color-musica-magenta: #d2459a;
+  --color-musica-pink: #ff70a6;
+  --color-musica-purple: #9d4edd;
+
+  --color-background: #1a000e;
+  --color-on-background: #ffd9e5;
+  --color-outline: #a38a94;
+  --color-outline-variant: #381a29;
+  --color-surface: #1a000e;
+  --color-surface-dim: #1a000e;
+  --color-surface-bright: #730046;
+  --color-surface-container-lowest: #14000b;
+  --color-surface-container-low: #230014;
+  --color-surface-container: #2e001a;
+  --color-surface-container-high: #3d0023;
+  --color-surface-container-highest: #4d002d;
+  --color-surface-variant: #3d0023;
+  --color-on-surface: #f5e6ec;
+  --color-on-surface-variant: #b8a4ad;
+
+  --color-primary: #ffafd6;
+  --color-primary-fixed: #ffd8e8;
+  --color-primary-fixed-dim: #ffafd6;
+  --color-primary-container: #eb5aaf;
+  --color-on-primary: #620043;
+  --color-on-primary-container: #56003a;
+  --color-secondary: #ffabf0;
+  --color-secondary-container: #840880;
+  --color-on-secondary: #5c0059;
+  --color-on-secondary-container: #ff92f0;
+  --color-tertiary: #f0b0ff;
+  --color-tertiary-container: #cc65ec;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior-y: none;
+  }
+}
+
+/* Custom utility styles matching Stitch designs */
+.brand-glow {
+  box-shadow: 0 0 50px -10px rgba(210, 69, 154, 0.35);
+}
+
+.device-shadow {
+  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.device-hero-shadow {
+  box-shadow: 0 35px 80px -20px rgba(210, 69, 154, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.orbit-ring {
+  position: absolute;
+  border-radius: 9999px;
+  border: 1px dashed rgba(210, 69, 154, 0.25);
+  pointer-events: none;
+}
+
+.apple-glass {
+  background: rgba(15, 14, 22, 0.76);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.apple-glass-card {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 100%), rgba(16, 14, 24, 0.82);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.subtle-sheen {
+  background: radial-gradient(circle at 50% 0%, rgba(210, 69, 154, 0.16) 0%, rgba(157, 78, 221, 0.06) 45%, transparent 75%);
+}
+
+.synaptic-mesh {
+  background-image: radial-gradient(rgba(210, 69, 154, 0.15) 1px, transparent 1px), radial-gradient(rgba(157, 78, 221, 0.1) 1px, transparent 1px);
+  background-size: 36px 36px;
+  background-position: 0 0, 18px 18px;
+}
+
+.text-glow {
+  text-shadow: 0 0 35px rgba(210, 69, 154, 0.45);
+}
+
+/* Weather Animations for Live Atmosphere Viewport */
+@keyframes sunSpinPulse {
+  0% { transform: rotate(0deg) scale(1); filter: drop-shadow(0 0 25px rgba(255, 175, 55, 0.6)); }
+  50% { transform: rotate(180deg) scale(1.08); filter: drop-shadow(0 0 45px rgba(255, 130, 45, 0.9)); }
+  100% { transform: rotate(360deg) scale(1); filter: drop-shadow(0 0 25px rgba(255, 175, 55, 0.6)); }
+}
+.anim-sun {
+  animation: sunSpinPulse 18s linear infinite;
+}
+
+@keyframes cloudDrift1 {
+  0% { transform: translateX(-40%); }
+  50% { transform: translateX(40%); }
+  100% { transform: translateX(-40%); }
+}
+@keyframes cloudDrift2 {
+  0% { transform: translateX(30%); }
+  50% { transform: translateX(-35%); }
+  100% { transform: translateX(30%); }
+}
+.anim-cloud-1 { animation: cloudDrift1 22s ease-in-out infinite; }
+.anim-cloud-2 { animation: cloudDrift2 28s ease-in-out infinite; }
+
+@keyframes rainFall {
+  0% { transform: translateY(-120%) translateX(-8px); opacity: 0; }
+  20% { opacity: 0.9; }
+  80% { opacity: 0.9; }
+  100% { transform: translateY(220px) translateX(8px); opacity: 0; }
+}
+.anim-raindrop {
+  animation: rainFall 0.85s linear infinite;
+}
+
+@keyframes lightningFlash {
+  0%, 89%, 93%, 97%, 100% { opacity: 0; }
+  90%, 92% { opacity: 0.95; }
+  94%, 96% { opacity: 0.75; }
+}
+.anim-lightning-flash {
+  animation: lightningFlash 4.5s ease-in-out infinite;
+}
+
+@keyframes snowFall {
+  0% { transform: translateY(-20px) translateX(0); opacity: 0; }
+  15% { opacity: 0.9; }
+  50% { transform: translateY(110px) translateX(14px); }
+  85% { opacity: 0.9; }
+  100% { transform: translateY(220px) translateX(-10px); opacity: 0; }
+}
+.anim-snowflake {
+  animation: snowFall 3.8s ease-in-out infinite;
+}
+
+@keyframes fogWave1 {
+  0% { transform: translateX(-25%) translateY(0); opacity: 0.35; }
+  50% { transform: translateX(25%) translateY(-8px); opacity: 0.7; }
+  100% { transform: translateX(-25%) translateY(0); opacity: 0.35; }
+}
+@keyframes fogWave2 {
+  0% { transform: translateX(20%) translateY(-5px); opacity: 0.4; }
+  50% { transform: translateX(-20%) translateY(5px); opacity: 0.65; }
+  100% { transform: translateX(20%) translateY(-5px); opacity: 0.4; }
+}
+.anim-fog-1 { animation: fogWave1 14s ease-in-out infinite; }
+.anim-fog-2 { animation: fogWave2 18s ease-in-out infinite; }
+
+@keyframes windGust {
+  0% { transform: translateX(-150%) scaleX(0.5); opacity: 0; }
+  30% { opacity: 0.8; }
+  70% { opacity: 0.8; }
+  100% { transform: translateX(260%) scaleX(1.3); opacity: 0; }
+}
+.anim-wind-streak {
+  animation: windGust 1.7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes rippleEffect {
+  0% { transform: scale(0.2); opacity: 0.9; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+.anim-ripple {
+  animation: rippleEffect 2.2s ease-out infinite;
+}
+
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.03); }
+}
+.animate-pulse-subtle {
+  animation: pulse-subtle 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes flow-line {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+.animated-gradient-line {
+  background: linear-gradient(90deg, #d2459a, #9d4edd, #ff70a6, #d2459a);
+  background-size: 200% 200%;
+  animation: flow-line 5s linear infinite;
+}
+
+@keyframes slowOrbit {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.anim-orbit-slow {
+  animation: slowOrbit 42s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-sun,
+  .anim-cloud-1,
+  .anim-cloud-2,
+  .anim-raindrop,
+  .anim-lightning-flash,
+  .anim-snowflake,
+  .anim-fog-1,
+  .anim-fog-2,
+  .anim-wind-streak,
+  .anim-ripple,
+  .animate-pulse-subtle,
+  .animated-gradient-line,
+  .anim-orbit-slow {
+    animation: none !important;
+  }
+}

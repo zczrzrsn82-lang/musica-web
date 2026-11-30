@@ -1,0 +1,1352 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<meta content="web_standard" name="shell-type">
+<title>Musica Intelligence — Understanding More Than Words</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<style>
+    @layer base {
+      html, body {
+        margin: 0;
+        padding: 0;
+        background-color: #07060b;
+        color: #f5f5f7;
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+      body {
+        overscroll-behavior: none;
+      }
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+    .apple-glass {
+      background: rgba(15, 14, 22, 0.76);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .apple-glass-card {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 100%), rgba(16, 14, 24, 0.82);
+      backdrop-filter: blur(32px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .subtle-sheen {
+      background: radial-gradient(circle at 50% 0%, rgba(210, 69, 154, 0.16) 0%, rgba(157, 78, 221, 0.06) 45%, transparent 75%);
+    }
+    .synaptic-mesh {
+      background-image: radial-gradient(rgba(210, 69, 154, 0.15) 1px, transparent 1px), radial-gradient(rgba(157, 78, 221, 0.1) 1px, transparent 1px);
+      background-size: 36px 36px;
+      background-position: 0 0, 18px 18px;
+    }
+    .text-glow {
+      text-shadow: 0 0 35px rgba(210, 69, 154, 0.45);
+    }
+    .glow-magenta {
+      box-shadow: 0 0 40px -10px rgba(210, 69, 154, 0.35);
+    }
+    .glow-purple {
+      box-shadow: 0 0 40px -10px rgba(157, 78, 221, 0.35);
+    }
+    @keyframes pulse-subtle {
+      0%, 100% { opacity: 0.4; transform: scale(1); }
+      50% { opacity: 0.85; transform: scale(1.03); }
+    }
+    .animate-pulse-subtle {
+      animation: pulse-subtle 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes flow-line {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    .animated-gradient-line {
+      background: linear-gradient(90deg, #d2459a, #9d4edd, #ff70a6, #d2459a);
+      background-size: 200% 200%;
+      animation: flow-line 5s linear infinite;
+    }
+  </style>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "obsidian": "#07060b",
+            "obsidian-card": "#0f0e16",
+            "obsidian-elevated": "#171524",
+            "obsidian-hover": "#201c32",
+            "musica-magenta": "#d2459a",
+            "musica-pink": "#ff70a6",
+            "musica-purple": "#9d4edd",
+            "primary": "#ffafd6",
+            "primary-container": "#eb5aaf",
+            "on-primary-container": "#300021",
+            "secondary": "#ffabf0",
+            "surface-container": "#181622",
+            "surface-container-high": "#211e2f",
+            "surface-container-highest": "#2b273d",
+            "on-surface": "#f5f5f7",
+            "on-surface-variant": "#a3a1ad"
+          },
+          fontFamily: {
+            body: ["Plus Jakarta Sans", "sans-serif"],
+            headline: ["Plus Jakarta Sans", "sans-serif"],
+            label: ["Plus Jakarta Sans", "sans-serif"]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-[#07060b] font-body text-on-surface antialiased selection:bg-musica-magenta selection:text-white">
+<!-- Apple-Style Translucent Global Header -->
+<header class="fixed top-0 left-0 right-0 z-50 bg-[#07060b]/85 backdrop-blur-2xl border-b border-white/[0.07] transition-all">
+<div class="h-20 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-6">
+<div class="flex items-center gap-8">
+<a class="flex items-center gap-3 group" data-path="overview" href="#">
+<img alt="Musica Logo" class="h-7 w-auto object-contain brightness-110" src="https://lh3.googleusercontent.com/aida-public/AB6AXuARuIlW9CoH_eQShe5uUtqJ30pZUaPRJr7dgCo4g4Djb95YwKtMfAYBIJs7MM_DM1zFKkCTBuA_EWK8TKsWouVprbO-wCoj8YXyMKsnY3ZE2GwsqNYSGFnuPON8GW2l_kaje6gdxYDU8Q0FOdxUfpNsE9yBH_RKouMH0YMvjBw5TXO6IVIkvcRN3IPq1XHjGOukJTGsCWQtmELEZYCb3UGhQXKPRiA0dQjjeEGfPNMVHHSNvgeKCLC40g">
+<span class="font-headline font-bold text-xl tracking-tight text-white group-hover:text-musica-pink transition-colors">Musica</span>
+</a>
+<nav class="hidden xl:flex items-center gap-1">
+<a class="px-3.5 py-1.5 text-xs tracking-wide font-medium text-neutral-400 hover:text-white transition-all rounded-full hover:bg-white/[0.04]" data-path="overview" href="/#dashboard">Overview</a>
+<a class="px-3.5 py-1.5 text-xs tracking-wide font-medium text-neutral-400 hover:text-white transition-all rounded-full hover:bg-white/[0.04]" data-path="friends" href="/#friends">Friends</a>
+<a class="px-3.5 py-1.5 text-xs tracking-wide font-medium text-neutral-400 hover:text-white transition-all rounded-full hover:bg-white/[0.04]" data-path="groups" href="/#groups">Groups</a>
+<a class="px-3.5 py-1.5 text-xs tracking-wide font-medium text-neutral-400 hover:text-white transition-all rounded-full hover:bg-white/[0.04]" data-path="sound-map" href="/#soundmap">Sound Map</a>
+<a class="px-3.5 py-1.5 text-xs tracking-wide font-medium text-neutral-400 hover:text-white transition-all rounded-full hover:bg-white/[0.04]" data-path="live-atmosphere" href="/#atmosphere">Live Atmosphere</a>
+<a aria-current="page" class="px-3.5 py-1.5 text-xs tracking-wide font-semibold text-white bg-gradient-to-r from-musica-magenta/20 to-musica-purple/20 rounded-full border border-musica-magenta/30 shadow-[0_0_15px_rgba(210,69,154,0.2)]" data-path="intelligence" href="/intelligence">Intelligence</a>
+<a class="px-3.5 py-1.5 text-xs tracking-wide font-medium text-neutral-400 hover:text-white transition-all rounded-full hover:bg-white/[0.04]" data-path="our-story" href="/#story">Our Story</a>
+<a class="px-3.5 py-1.5 text-xs tracking-wide font-medium text-neutral-400 hover:text-white transition-all rounded-full hover:bg-white/[0.04]" data-path="privacy-policy" href="/privacy">Privacy</a>
+<a class="px-3.5 py-1.5 text-xs tracking-wide font-medium text-neutral-400 hover:text-white transition-all rounded-full hover:bg-white/[0.04]" data-path="terms-of-use" href="/terms">Terms</a>
+<a class="px-3.5 py-1.5 text-xs tracking-wide font-medium text-neutral-400 hover:text-white transition-all rounded-full hover:bg-white/[0.04]" data-path="community-guidelines" href="/community-guidelines">Guidelines</a></nav>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<a class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-musica-magenta via-[#b744bd] to-musica-purple text-white font-label font-semibold text-xs tracking-wide shadow-[0_0_22px_rgba(210,69,154,0.4)] hover:shadow-[0_0_28px_rgba(210,69,154,0.6)] hover:scale-[1.02] transition-all" href="#">
+<span class="material-symbols-outlined text-[16px]">download</span>
+<span>Download Musica</span>
+</a>
+<div class="w-8 h-8 rounded-full bg-white/[0.06] border border-white/10 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-neutral-300 text-[18px]">person</span>
+</div>
+</div>
+</div>
+</header>
+<main class="w-full pt-20 bg-[#07060b] text-on-surface">
+<!-- HERO SECTION (Apple Flagship Keynote Style with Synaptic Aura) -->
+<section class="relative min-h-[90vh] flex flex-col justify-center items-center overflow-hidden pt-16 pb-24 px-6 lg:px-12 subtle-sheen synaptic-mesh">
+<!-- Ambient Lighting & Glowing Synaptic Nodes -->
+<div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[850px] md:w-[1150px] h-[520px] bg-gradient-to-b from-musica-magenta/18 via-musica-purple/14 to-transparent rounded-full blur-[150px] pointer-events-none animate-pulse-subtle"></div>
+<div class="absolute top-20 right-1/4 w-72 h-72 bg-musica-pink/10 rounded-full blur-[100px] pointer-events-none"></div>
+<div class="relative max-w-5xl mx-auto text-center flex flex-col items-center z-10">
+<!-- Monolithic Kicker with Synaptic Icon -->
+<div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.05] border border-musica-magenta/30 text-xs font-semibold tracking-wider uppercase text-neutral-200 mb-8 backdrop-blur-2xl shadow-[0_0_20px_rgba(210,69,154,0.2)]">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-musica-pink opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-musica-magenta"></span>
+</span>
+<span class="text-neutral-300 font-medium">Musica Intelligence</span>
+<span class="h-3 w-px bg-white/20"></span>
+<span class="text-musica-pink lowercase tracking-normal text-[11px] font-mono">v2.4 contextual core</span>
+</div>
+<!-- Cinematic Apple Editorial Headline -->
+<h1 class="font-headline font-black text-5xl sm:text-7xl lg:text-8xl tracking-tight text-white leading-[1.03] mb-8 max-w-4xl text-glow">
+          Understanding<br>
+<span class="bg-clip-text text-transparent bg-gradient-to-r from-white via-[#ffe4f3] to-musica-pink">more than words.</span>
+</h1>
+<!-- British English Lead Subtitle -->
+<p class="font-body font-normal text-lg sm:text-2xl text-neutral-300 leading-relaxed mb-10 max-w-2xl font-light">
+          Music brings people together. Musica Intelligence helps keep those connections safe by looking beyond individual words and understanding the context behind conversations.
+        </p>
+<!-- Understated Status Anchors with interactive micro-glow -->
+<div class="flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-xs text-neutral-300 font-medium">
+<div class="flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.03] border border-white/[0.08]">
+<span class="material-symbols-outlined text-musica-pink text-[18px]">psychology</span>
+<span>Real-time Semantic Context</span>
+</div>
+<span class="text-white/20 hidden sm:inline">•</span>
+<div class="flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.03] border border-white/[0.08]">
+<span class="material-symbols-outlined text-musica-purple text-[18px]">library_music</span>
+<span>Lyrical Catalogue Match</span>
+</div>
+<span class="text-white/20 hidden sm:inline">•</span>
+<div class="flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.03] border border-white/[0.08]">
+<span class="material-symbols-outlined text-emerald-400 text-[18px]">verified_user</span>
+<span>Human in the Loop</span>
+</div>
+</div>
+</div>
+<!-- Bespoke Live Product Mockup Demonstration with Synaptic Filaments -->
+<div class="relative w-full max-w-4xl mx-auto mt-14 z-10">
+<div class="rounded-3xl apple-glass p-2.5 sm:p-4 shadow-[0_35px_120px_rgba(0,0,0,0.85)] border border-white/[0.1] relative">
+<!-- Micro corner indicator -->
+<div class="absolute -top-3 left-10 px-3 py-0.5 rounded-full bg-[#181528] border border-musica-magenta/40 text-[10px] font-mono text-musica-pink flex items-center gap-1.5 shadow-lg">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            ACTIVE SESSION MONITOR
+          </div>
+<div class="rounded-2xl bg-[#090810]/80 p-5 sm:p-7 border border-white/[0.06]">
+<!-- Room Header -->
+<div class="flex items-center justify-between border-b border-white/[0.06] pb-4 mb-6">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-[#2d1222] via-[#401931] to-[#301648] border border-musica-magenta/40 flex items-center justify-center text-musica-pink font-bold text-sm shadow-[0_0_15px_rgba(210,69,154,0.25)]">
+                  #
+                </div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-semibold text-sm sm:text-base text-white tracking-tight">The Cork Listening Room</span>
+<span class="px-2 py-0.5 rounded-full bg-musica-magenta/20 text-[10px] font-semibold text-musica-pink border border-musica-magenta/30 flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-musica-pink animate-ping"></span> Live Sync
+                    </span>
+</div>
+<p class="text-xs text-neutral-400 flex items-center gap-1.5 mt-0.5">
+<span class="material-symbols-outlined text-[14px] text-musica-pink">graphic_eq</span>
+                    Playing: Fontaines D.C. — Starburster
+                  </p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-xs text-neutral-300">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 24 listeners
+                </span>
+</div>
+</div>
+<!-- Messages Stream -->
+<div class="space-y-4">
+<div class="flex items-start gap-3 opacity-75">
+<div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-xs font-semibold text-neutral-300 border border-white/10">RK</div>
+<div>
+<span class="text-xs font-semibold text-neutral-400">rhys</span>
+<p class="text-sm text-neutral-200 mt-0.5">Did anyone catch that encore set down at Cyprus Avenue?</p>
+</div>
+</div>
+<!-- Highlighted Context Parsing Row -->
+<div class="relative group">
+<div class="absolute -inset-1.5 bg-gradient-to-r from-musica-magenta/25 via-musica-purple/20 to-transparent rounded-2xl blur-lg pointer-events-none"></div>
+<div class="relative flex items-start gap-3 bg-[#13111f] p-4 sm:p-5 rounded-2xl border border-musica-magenta/40 shadow-[0_0_25px_rgba(210,69,154,0.15)]">
+<div class="w-8 h-8 rounded-full bg-gradient-to-br from-musica-magenta to-musica-purple flex items-center justify-center text-xs font-bold text-white shrink-0 shadow-md">AL</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between mb-1">
+<div class="flex items-center gap-2">
+<span class="text-xs font-semibold text-white">alexislenxx</span>
+<span class="text-[10px] px-1.5 py-0.2 rounded bg-musica-purple/20 text-musica-pink font-mono">Mutual 2y</span>
+</div>
+<span class="text-[10px] font-mono text-neutral-400">22:42:09</span>
+</div>
+<p class="text-sm sm:text-base text-white font-medium">"that crowd went absolutely feral last night, completely killed me"</p>
+<!-- Dynamic Intelligence Callout Pill with Synaptic Vector Breadcrumb -->
+<div class="mt-3.5 pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-musica-pink text-[18px]">neurology</span>
+<span class="text-xs text-neutral-300"><strong class="text-white font-medium">Semantic evaluation:</strong> Colloquial hyperbole &amp; musical praise.</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-[10px] font-mono text-neutral-400 hidden sm:inline">Score: 0.02 (Benign)</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-medium border border-emerald-500/25 shadow-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Non-intrusive pass
+                      </span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="flex items-start gap-3 opacity-75">
+<div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-xs font-semibold text-neutral-300 border border-white/10">KP</div>
+<div>
+<span class="text-xs font-semibold text-neutral-400">kian</span>
+<p class="text-sm text-neutral-200 mt-0.5">Unreal energy. Still deaf from the bass drums honestly.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 2: SHOWSTOPPER INTERACTIVE CENTERPIECE ("A JOKE. A LYRIC. AN ARGUMENT.") -->
+<section class="relative w-full py-24 sm:py-32 border-t border-white/[0.07] bg-[#090810]" id="context-experience">
+<!-- Subtle radial background ambient orbs -->
+<div class="absolute top-1/2 left-10 -translate-y-1/2 w-80 h-80 bg-musica-magenta/10 rounded-full blur-[130px] pointer-events-none"></div>
+<div class="absolute bottom-10 right-10 w-96 h-96 bg-musica-purple/10 rounded-full blur-[140px] pointer-events-none"></div>
+<div class="max-w-6xl mx-auto px-6 lg:px-12 relative z-10">
+<div class="text-center max-w-3xl mx-auto mb-14">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-musica-magenta/10 border border-musica-magenta/25 text-[11px] font-bold tracking-widest uppercase text-musica-pink mb-3">
+<span class="material-symbols-outlined text-[14px]">tune</span>
+<span>Context Changes Everything</span>
+</div>
+<h2 class="font-headline font-black text-4xl sm:text-6xl text-white tracking-tight mb-5">
+            A joke. A lyric. An argument.
+          </h2>
+<p class="text-neutral-300 text-base sm:text-lg font-light leading-relaxed">
+            Words alone don’t tell the full story. Musica Intelligence evaluates conversational tone, musical references, and mutual history to distinguish organic expression from actual harm.
+          </p>
+</div>
+<!-- Segmented Control with active gradient pill and Context Probe -->
+<div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10">
+<div class="inline-flex p-1.5 rounded-full bg-white/[0.04] border border-white/[0.09] backdrop-blur-2xl gap-1">
+<button class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300 bg-white text-black shadow-lg flex items-center gap-2 cursor-pointer" id="tab-joke" onclick="selectState('joke')">
+<span class="material-symbols-outlined text-[18px]">sentiment_satisfied</span>
+<span>A Joke</span>
+</button>
+<button class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300 text-neutral-400 hover:text-white flex items-center gap-2 cursor-pointer" id="tab-lyric" onclick="selectState('lyric')">
+<span class="material-symbols-outlined text-[18px]">music_note</span>
+<span>A Lyric</span>
+</button>
+<button class="px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300 text-neutral-400 hover:text-white flex items-center gap-2 cursor-pointer" id="tab-argument" onclick="selectState('argument')">
+<span class="material-symbols-outlined text-[18px]">shield</span>
+<span>An Argument</span>
+</button>
+</div>
+<!-- Real-time Context Layer Toggle Probe -->
+<div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#141220] border border-musica-magenta/30 text-xs text-neutral-300 shadow-sm cursor-pointer hover:border-musica-pink transition-all" onclick="toggleContextLayer()">
+<span class="material-symbols-outlined text-musica-pink text-[18px]" id="probe-icon">radar</span>
+<span>Context Layer:</span>
+<span class="font-semibold text-musica-pink" id="probe-label">Expanded</span>
+<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+</div>
+</div>
+<!-- Bespoke Display Canvas (Split App Interface & Live Context Inspector) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+<!-- Left: High-Fidelity Realistic Chat Simulation -->
+<div class="lg:col-span-7 rounded-3xl apple-glass p-6 sm:p-7 flex flex-col justify-between border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
+<div>
+<!-- App Chrome Header -->
+<div class="flex items-center justify-between border-b border-white/[0.08] pb-4 mb-5">
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1.5">
+<div class="w-3 h-3 rounded-full bg-red-500/60"></div>
+<div class="w-3 h-3 rounded-full bg-yellow-500/60"></div>
+<div class="w-3 h-3 rounded-full bg-green-500/60"></div>
+</div>
+<div class="h-4 w-px bg-white/15 mx-1"></div>
+<span class="text-xs text-neutral-200 font-medium flex items-center gap-1.5" id="sim-channel"><span class="material-symbols-outlined text-[15px] text-musica-pink">chat_bubble</span> Direct Message with Connor</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-musica-purple/15 text-[11px] font-mono text-purple-300 border border-musica-purple/30 flex items-center gap-1" id="sim-type-badge"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Mutual Friends (3y)</span>
+</div>
+</div>
+<!-- Active Track Card in Chat Header (Musica Sync Context) -->
+<div class="mb-5 p-3 rounded-xl bg-white/[0.02] border border-white/[0.05] flex items-center justify-between" id="chat-track-banner">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-gradient-to-br from-musica-magenta to-purple-800 flex items-center justify-center text-white">
+<span class="material-symbols-outlined text-[16px]" id="track-banner-icon">album</span>
+</div>
+<div>
+<p class="text-xs font-semibold text-white tracking-tight" id="track-banner-title">Fontaines D.C. — Starburster</p>
+<p class="text-[10px] text-neutral-400" id="track-banner-sub">Shared playback queue • synchronized</p>
+</div>
+</div>
+<span class="text-[10px] font-mono text-musica-pink bg-musica-magenta/10 px-2 py-0.5 rounded border border-musica-magenta/20" id="track-banner-tag">SYNC ACTIVE</span>
+</div>
+<!-- Message Bubble Canvas with Timestamps, Avatars and Nuance Callouts -->
+<div class="space-y-4 py-2" id="chat-messages-container"><div class="flex justify-start gap-2.5 items-start"><div class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 bg-white/10 text-neutral-300 border border-white/10">CO</div>
+          <div class="max-w-[85%] rounded-2xl p-3.5 text-xs sm:text-sm bg-white/[0.04] border border-white/[0.07] text-neutral-200 shadow-sm">
+            <div class="flex items-center justify-between gap-4 mb-1 text-[10px] font-mono text-neutral-400">
+              <span class="font-medium text-neutral-300">Connor</span>
+              <span>21:14</span>
+            </div>
+            <p class="leading-relaxed font-normal">Playing that track on repeat again are we mate?</p>
+          </div>
+        </div><div class="flex justify-end gap-2.5 items-end">
+          <div class="max-w-[85%] rounded-2xl p-3.5 text-xs sm:text-sm bg-gradient-to-r from-musica-magenta/30 to-musica-purple/30 border border-musica-magenta/40 text-white order-1 shadow-md">
+            <div class="flex items-center justify-between gap-4 mb-1 text-[10px] font-mono text-neutral-400">
+              <span class="font-medium text-neutral-300">You</span>
+              <span>21:15</span>
+            </div>
+            <p class="leading-relaxed font-normal">Mate if you change the queue one more time I swear I'll throw you in the river 😂</p>
+          </div>
+        <div class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 bg-gradient-to-br from-musica-magenta to-musica-purple text-white order-2">ME</div></div><div class="flex justify-start gap-2.5 items-start"><div class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 bg-white/10 text-neutral-300 border border-white/10">CO</div>
+          <div class="max-w-[85%] rounded-2xl p-3.5 text-xs sm:text-sm bg-white/[0.04] border border-white/[0.07] text-neutral-200 shadow-sm">
+            <div class="flex items-center justify-between gap-4 mb-1 text-[10px] font-mono text-neutral-400">
+              <span class="font-medium text-neutral-300">Connor</span>
+              <span>21:15</span>
+            </div>
+            <p class="leading-relaxed font-normal">Hahaha fair enough, letting it play out!</p>
+          </div>
+        </div></div>
+</div>
+<!-- Footer Meta / Vector Status -->
+<div class="pt-5 mt-4 border-t border-white/[0.06] flex flex-wrap items-center justify-between text-xs text-neutral-400 font-mono gap-3">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-musica-pink animate-pulse"></span>
+<span class="text-neutral-300">Sub-word token vector analysis</span>
+<span class="text-white/20">|</span>
+<span class="text-neutral-400">Token length: 18</span>
+</div>
+<div class="flex items-center gap-2 text-neutral-300">
+<span class="material-symbols-outlined text-[14px] text-emerald-400">bolt</span>
+<span>Pipeline latency: 11ms</span>
+</div>
+</div>
+</div>
+<!-- Right: Apple-grade Context Engine Inspector Card -->
+<div class="lg:col-span-5 rounded-3xl bg-[#100f1a] p-6 sm:p-7 border border-musica-magenta/30 shadow-[0_20px_60px_rgba(0,0,0,0.6)] flex flex-col justify-between relative overflow-hidden">
+<!-- Micro subtle background glow -->
+<div class="absolute -top-10 -right-10 w-44 h-44 bg-musica-purple/20 rounded-full blur-[70px] pointer-events-none"></div>
+<div>
+<div class="flex items-center justify-between mb-5">
+<span class="text-xs font-bold uppercase tracking-widest text-musica-pink flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[17px]">verified</span>
+<span>Context Layer</span>
+</span>
+<span class="text-[11px] font-mono px-2 py-0.5 rounded bg-white/[0.05] border border-white/[0.08] text-neutral-300" id="analysis-code">MODE: AFFECTIONATE_HYPERBOLE</span>
+</div>
+<h3 class="font-headline font-bold text-2xl text-white tracking-tight mb-2.5" id="analysis-title">Playful Sarcasm Between Close Friends</h3>
+<p class="text-neutral-300 text-sm leading-relaxed mb-5 font-light" id="analysis-desc">While the phrase ("throw you in the river") suggests physical aggression in isolated keyword scans, verified mutual interactions spanning 3 years, shared playlist history, and laughing emojis demonstrate natural friendship banter.</p>
+<!-- Semantic Breakdown Grid -->
+<div class="space-y-2.5 mb-5" id="context-layer-details">
+<div class="p-3 rounded-xl bg-white/[0.025] border border-white/[0.06] flex items-center justify-between">
+<div class="flex items-center gap-2 text-xs text-neutral-400">
+<span class="material-symbols-outlined text-[16px] text-musica-pink">album</span>
+<span>Catalogue match</span>
+</div>
+<span class="text-xs font-medium text-white truncate max-w-[200px]" id="analysis-match">None (Organic banter)</span>
+</div>
+<div class="p-3 rounded-xl bg-white/[0.025] border border-white/[0.06] flex items-center justify-between">
+<div class="flex items-center gap-2 text-xs text-neutral-400">
+<span class="material-symbols-outlined text-[16px] text-musica-purple">history_edu</span>
+<span>Social relationship</span>
+</div>
+<span class="text-xs font-medium text-white" id="analysis-relationship">Mutual Follower (36 months)</span>
+</div>
+<div class="p-3 rounded-xl bg-white/[0.025] border border-white/[0.06] flex items-center justify-between">
+<div class="flex items-center gap-2 text-xs text-neutral-400">
+<span class="material-symbols-outlined text-[16px] text-emerald-400">shield_with_heart</span>
+<span>Harm probability</span>
+</div>
+<span class="text-xs font-semibold text-emerald-400" id="analysis-threat">0.01% (Harmless banter)</span>
+</div>
+<div class="p-3 rounded-xl bg-white/[0.025] border border-white/[0.06] flex items-center justify-between">
+<div class="flex items-center gap-2 text-xs text-neutral-400">
+<span class="material-symbols-outlined text-[16px] text-musica-pink">auto_fix_high</span>
+<span>Resolution</span>
+</div>
+<span class="text-xs font-semibold text-emerald-400" id="analysis-action">Permitted without friction</span>
+</div>
+</div>
+<!-- Synaptic Context Meter -->
+<div class="p-3.5 rounded-xl bg-[#090812] border border-musica-purple/30 mb-4">
+<div class="flex items-center justify-between text-[11px] mb-1.5">
+<span class="text-neutral-400 font-mono">Semantic Confidence</span>
+<span class="text-musica-pink font-mono" id="analysis-confidence">99.4% Accurate</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+<div class="h-full bg-gradient-to-r from-musica-magenta via-musica-purple to-emerald-400 transition-all duration-500 rounded-full" id="confidence-bar" style="width: 98%;"></div>
+</div>
+</div>
+</div>
+<!-- Cautionary Safety Protocol Note -->
+<div class="pt-4 border-t border-white/[0.06]">
+<p class="text-[11px] text-neutral-400 leading-relaxed italic flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-neutral-400">info</span>
+                Automated models never act alone on ambiguous friction; human context remains central to every moderation decision.
+              </p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 3: EDITORIAL HOW IT WORKS (LIVE ENGAGING PROCESS SIMULATION) -->
+<section class="relative w-full py-24 sm:py-32 bg-obsidian border-t border-white/[0.07] overflow-hidden" id="how-it-works">
+<div class="max-w-6xl mx-auto px-6 lg:px-12 relative z-10">
+<div class="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
+<div class="max-w-2xl">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-musica-purple/10 border border-musica-purple/25 text-[11px] font-bold tracking-widest uppercase text-musica-purple mb-3">
+<span class="material-symbols-outlined text-[14px]">account_tree</span>
+<span>Process Architecture</span>
+</div>
+<h2 class="font-headline font-black text-4xl sm:text-5xl text-white tracking-tight mt-1 mb-3">
+              How it works.<br><span class="text-neutral-400 font-light">From conversation to resolution.</span>
+</h2>
+<p class="text-neutral-300 text-base font-light">
+              Traditional tools scan for isolated words on a static list. Musica Intelligence processes natural human discourse as a seamless, context-rich stream.
+            </p>
+</div>
+<!-- Step switcher controls -->
+<div class="flex items-center gap-2 bg-[#12101e] p-1.5 rounded-2xl border border-white/10 shrink-0">
+<span class="text-xs font-mono text-neutral-400 px-2.5">Simulate Stage:</span>
+<button class="w-8 h-8 rounded-xl bg-musica-magenta text-white font-bold text-xs flex items-center justify-center transition-all shadow-md cursor-pointer" id="step-btn-1" onclick="activateStep(1)">1</button>
+<button class="w-8 h-8 rounded-xl bg-white/[0.04] text-neutral-400 hover:text-white font-bold text-xs flex items-center justify-center transition-all cursor-pointer" id="step-btn-2" onclick="activateStep(2)">2</button>
+<button class="w-8 h-8 rounded-xl bg-white/[0.04] text-neutral-400 hover:text-white font-bold text-xs flex items-center justify-center transition-all cursor-pointer" id="step-btn-3" onclick="activateStep(3)">3</button>
+<button class="w-8 h-8 rounded-xl bg-white/[0.04] text-neutral-400 hover:text-white font-bold text-xs flex items-center justify-center transition-all cursor-pointer" id="step-btn-4" onclick="activateStep(4)">4</button>
+</div>
+</div>
+<!-- Continuous Flow Architecture with interactive click through -->
+<div class="relative">
+<!-- Flow Line (Desktop) with dynamic pulse gradient -->
+<div class="hidden lg:block absolute top-12 left-8 right-8 h-[2px] bg-white/[0.08] z-0">
+<div class="h-full animated-gradient-line transition-all duration-500" id="step-progress-bar" style="width: 25%;"></div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative z-10">
+<!-- Stage 1 -->
+<div class="group flex flex-col justify-between p-6 rounded-2xl bg-[#0e0d17] border border-musica-magenta/50 shadow-[0_0_30px_rgba(210,69,154,0.2)] transition-all cursor-pointer" id="stage-card-1" onclick="activateStep(1)">
+<div>
+<div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-musica-magenta/30 to-musica-purple/30 border border-musica-magenta/50 flex items-center justify-center text-white mb-5 transition-all shadow-md" id="stage-icon-1">
+<span class="font-headline font-black text-sm text-musica-pink">01</span>
+</div>
+<h3 class="font-headline font-bold text-lg text-white mb-2">Message received</h3>
+<p class="text-neutral-300 text-sm leading-relaxed font-light" id="stage-text-1">
+                  Natural peer exchange happens organically in live listening sessions, private direct messages, or shared collaborative queues.
+                </p>
+</div>
+<div class="mt-6 pt-4 border-t border-white/[0.06] text-xs font-mono text-neutral-400 flex items-center justify-between">
+<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-musica-pink animate-pulse"></span> Ingest complete</span>
+<span class="text-musica-pink font-semibold">Active</span>
+</div>
+</div>
+<!-- Stage 2 -->
+<div class="group flex flex-col justify-between p-6 rounded-2xl bg-[#0e0d17]/50 border border-white/10 transition-all cursor-pointer hover:border-white/20" id="stage-card-2" onclick="activateStep(2)">
+<div>
+<div class="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/15 flex items-center justify-center text-neutral-400 mb-5 transition-all" id="stage-icon-2">
+<span class="font-headline font-black text-sm text-neutral-300">02</span>
+</div>
+<h3 class="font-headline font-bold text-lg text-white mb-2">Multimodal &amp; context evaluation</h3>
+<p class="text-neutral-400 text-sm leading-relaxed font-light" id="stage-text-2">
+                  The model evaluates sentence syntax, verified song catalogue matches, relationship duration, and emotional cadence concurrently.
+                </p>
+</div>
+<div class="mt-6 pt-4 border-t border-white/[0.06] text-xs font-mono text-neutral-400 flex items-center justify-between">
+<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-purple-400"></span> Multi-layered</span>
+<span class="text-neutral-400">Standby</span>
+</div>
+</div>
+<!-- Stage 3 -->
+<div class="group flex flex-col justify-between p-6 rounded-2xl bg-[#0e0d17]/50 border border-white/10 transition-all cursor-pointer hover:border-white/20" id="stage-card-3" onclick="activateStep(3)">
+<div>
+<div class="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/15 flex items-center justify-center text-neutral-400 mb-5 transition-all" id="stage-icon-3">
+<span class="font-headline font-black text-sm text-neutral-300">03</span>
+</div>
+<h3 class="font-headline font-bold text-lg text-white mb-2">Intent &amp; harm assessment</h3>
+<p class="text-neutral-400 text-sm leading-relaxed font-light" id="stage-text-3">
+                  Rather than flagging words out of context, the engine weighs whether interaction indicates real hostility, coercion, or genuine artistic quotation.
+                </p>
+</div>
+<div class="mt-6 pt-4 border-t border-white/[0.06] text-xs font-mono text-neutral-400 flex items-center justify-between">
+<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-musica-magenta"></span> Intent scoring</span>
+<span class="text-neutral-400">Standby</span>
+</div>
+</div>
+<!-- Stage 4 -->
+<div class="group flex flex-col justify-between p-6 rounded-2xl bg-[#0e0d17]/50 border border-white/10 transition-all cursor-pointer hover:border-white/20" id="stage-card-4" onclick="activateStep(4)">
+<div>
+<div class="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/15 flex items-center justify-center text-neutral-400 mb-5 transition-all" id="stage-icon-4">
+<span class="font-headline font-black text-sm text-neutral-300">04</span>
+</div>
+<h3 class="font-headline font-bold text-lg text-white mb-2">Proportionate resolution</h3>
+<p class="text-neutral-400 text-sm leading-relaxed font-light" id="stage-text-4">
+                  Zero friction for harmless slang, quiet safety prompts for subtle strain, and swift human safety team escalation for critical risks.
+                </p>
+</div>
+<div class="mt-6 pt-4 border-t border-white/[0.06] text-xs font-mono text-neutral-400 flex items-center justify-between">
+<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Calibrated action</span>
+<span class="text-neutral-400">Standby</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Live Pipeline Inspector Sub-Panel -->
+<div class="mt-10 p-5 rounded-2xl bg-[#100f1c] border border-white/[0.08] flex flex-col md:flex-row items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-musica-magenta/15 border border-musica-magenta/30 flex items-center justify-center text-musica-pink">
+<span class="material-symbols-outlined text-[20px]" id="pipeline-icon">input</span>
+</div>
+<div>
+<p class="text-xs font-semibold text-white" id="pipeline-title">Stage 1 Active: Message Ingest &amp; Tokenisation</p>
+<p class="text-[11px] text-neutral-400" id="pipeline-desc">Capturing utterance in transient memory with zero persistent tracking or external ad profiling.</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-3.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/10 border border-white/10 text-xs font-medium text-neutral-300 flex items-center gap-1.5 transition-all cursor-pointer" onclick="nextStep()">
+<span>Step Next</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 4: SAFETY, BUILT INTO MUSICA (FULL-WIDTH EDITORIAL, STAGGERED LAYOUT) -->
+<section class="relative w-full py-24 sm:py-32 bg-[#090810] border-t border-white/[0.07]">
+<div class="max-w-6xl mx-auto px-6 lg:px-12">
+<div class="text-center max-w-2xl mx-auto mb-16">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-musica-magenta/10 border border-musica-magenta/25 text-[11px] font-bold tracking-widest uppercase text-musica-pink mb-3">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+<span>Protection with Precision</span>
+</div>
+<h2 class="font-headline font-black text-4xl sm:text-5xl text-white tracking-tight mt-1 mb-4">
+            Safety without getting in the way.
+          </h2>
+<p class="text-neutral-300 text-base font-light">
+            Designed to protect communities while preserving authentic freedom of musical expression.
+          </p>
+</div>
+<!-- Staggered Editorial Feature 1: Context-Aware Moderation -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center mb-20">
+<div class="lg:col-span-6 space-y-5">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-musica-magenta/15 border border-musica-magenta/25 text-xs font-semibold text-musica-pink">
+<span class="material-symbols-outlined text-[15px]">graphic_eq</span>
+<span>Intelligent Nuance</span>
+</div>
+<h3 class="font-headline font-black text-3xl sm:text-4xl text-white tracking-tight">
+              Recognising dialect, slang, and authentic enthusiasm.
+            </h3>
+<p class="text-neutral-300 text-base leading-relaxed font-light">
+              Conventional word bans penalise regional UK and Irish idioms, passionate music critique, and hyperbole. Musica Intelligence parses the relationship dynamic and conversational tone to prevent frustrating false flags.
+            </p>
+<ul class="space-y-3 text-sm text-neutral-300">
+<li class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-musica-pink text-[18px]">check_circle</span>
+<span>Understands regional colloquialisms and banter without penalty</span>
+</li>
+<li class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-musica-pink text-[18px]">check_circle</span>
+<span>Recognises lyrics from major music databases automatically</span>
+</li>
+<li class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-musica-pink text-[18px]">check_circle</span>
+<span>Adapts seamlessly between intimate DMs and crowded listening rooms</span>
+</li>
+</ul>
+</div>
+<div class="lg:col-span-6">
+<div class="rounded-3xl apple-glass p-6 border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.5)] relative">
+<div class="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.06]">
+<span class="text-xs font-mono text-neutral-400">Evaluation Feed</span>
+<span class="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">LIVE STREAM</span>
+</div>
+<div class="space-y-3">
+<div class="p-4 rounded-2xl bg-black/40 border border-white/[0.06] flex items-center justify-between hover:border-musica-magenta/40 transition-all">
+<div>
+<span class="text-xs font-semibold text-neutral-200">"This track is absolute violence 🔥"</span>
+<p class="text-[11px] text-neutral-400 mt-0.5 flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px] text-musica-pink">check</span> Parsed as: High aesthetic approval &amp; rave
+                    </p>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-mono border border-emerald-500/20">Approved</span>
+</div>
+<div class="p-4 rounded-2xl bg-black/40 border border-white/[0.06] flex items-center justify-between hover:border-musica-magenta/40 transition-all">
+<div>
+<span class="text-xs font-semibold text-neutral-200">"I will literally fight anyone who dislikes this bridge"</span>
+<p class="text-[11px] text-neutral-400 mt-0.5 flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px] text-musica-pink">check</span> Parsed as: Hyperbolic musical loyalty
+                    </p>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-mono border border-emerald-500/20">Approved</span>
+</div>
+<div class="p-4 rounded-2xl bg-black/40 border border-white/[0.06] flex items-center justify-between hover:border-musica-magenta/40 transition-all">
+<div>
+<span class="text-xs font-semibold text-neutral-200">"Sound for sending on that playlist lad, unreal tunes"</span>
+<p class="text-[11px] text-neutral-400 mt-0.5 flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px] text-musica-pink">check</span> Parsed as: Regional Irish gratitude idiom
+                    </p>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-mono border border-emerald-500/20">Approved</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Staggered Editorial Feature 2: Harassment & Bullying Detection -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+<div class="lg:col-span-6 lg:order-2 space-y-5">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/15 border border-purple-500/25 text-xs font-semibold text-purple-300">
+<span class="material-symbols-outlined text-[15px]">security</span>
+<span>Pattern Detection</span>
+</div>
+<h3 class="font-headline font-black text-3xl sm:text-4xl text-white tracking-tight">
+              Detecting sustained intimidation before it escalates.
+            </h3>
+<p class="text-neutral-300 text-base leading-relaxed font-light">
+              Harassment rarely happens through a single isolated keyword. Musica monitors continuous patterns—such as repeated unwanted mentions, queue sabotage, or targeted group exclusion—intervening quietly with safety prompts.
+            </p>
+<ul class="space-y-3 text-sm text-neutral-300">
+<li class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-purple-300 text-[18px]">check_circle</span>
+<span>Chronological behavior cross-correlation over sessions</span>
+</li>
+<li class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-purple-300 text-[18px]">check_circle</span>
+<span>Non-disruptive protective holds for targeted listeners</span>
+</li>
+<li class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-purple-300 text-[18px]">check_circle</span>
+<span>Rapid escalation to dedicated human moderators within 24 hours</span>
+</li>
+</ul>
+</div>
+<div class="lg:col-span-6 lg:order-1">
+<div class="rounded-3xl bg-[#12101e] p-6 border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.5)] space-y-3.5">
+<div class="flex items-center justify-between pb-3 border-b border-white/[0.06]">
+<span class="text-xs font-bold text-neutral-300 uppercase tracking-wider flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-purple-400">analytics</span> Pattern Correlation
+                  </span>
+<span class="text-[11px] font-mono text-musica-pink">Cross-Session Analysis</span>
+</div>
+<div class="p-3.5 rounded-xl bg-white/[0.025] border border-white/[0.05] flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-musica-pink text-[20px]">repeat</span>
+<div>
+<p class="text-xs font-medium text-neutral-200">Repeated unsolicited cold outreach</p>
+<p class="text-[10px] text-neutral-400">4 distinct attempts with no friend history</p>
+</div>
+</div>
+<span class="text-xs font-mono text-amber-400 px-2.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20">Intervention</span>
+</div>
+<div class="p-3.5 rounded-xl bg-white/[0.025] border border-white/[0.05] flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-emerald-400 text-[20px]">queue_music</span>
+<div>
+<p class="text-xs font-medium text-neutral-200">Established playlist collaborator exchange</p>
+<p class="text-[10px] text-neutral-400">Joint queue edits across Cork Indie group</p>
+</div>
+</div>
+<span class="text-xs font-mono text-emerald-400 px-2.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">Clear</span>
+</div>
+<div class="p-3.5 rounded-xl bg-white/[0.025] border border-white/[0.05] flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-purple-400 text-[20px]">block</span>
+<div>
+<p class="text-xs font-medium text-neutral-200">Targeted queue track removal spam</p>
+<p class="text-[10px] text-neutral-400">System dampener triggered automatically</p>
+</div>
+</div>
+<span class="text-xs font-mono text-purple-300 px-2.5 py-0.5 rounded bg-purple-500/10 border border-purple-500/20">Damped</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 5: MUSICA JUNIOR (WARM, HUMAN, PROTECTIVE SHOWCASE) -->
+<section class="relative w-full py-24 sm:py-32 bg-[#0a0812] border-t border-white/[0.07] overflow-hidden" id="junior">
+<!-- Warm organic ambient glows (amber-rose / gentle magenta) -->
+<div class="absolute top-1/2 left-1/4 -translate-y-1/2 w-[500px] h-[500px] bg-gradient-to-tr from-[#9d4edd]/15 via-[#eb5aaf]/12 to-amber-500/10 rounded-full blur-[140px] pointer-events-none"></div>
+<div class="max-w-6xl mx-auto px-6 lg:px-12 relative z-10">
+<div class="rounded-3xl apple-glass-card p-8 sm:p-14 border border-white/10 shadow-[0_30px_90px_rgba(0,0,0,0.7)] relative overflow-hidden">
+<!-- Warm ambient edge light -->
+<div class="absolute top-0 right-0 w-80 h-80 bg-gradient-to-bl from-musica-pink/15 via-purple-500/10 to-transparent rounded-full blur-3xl pointer-events-none"></div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+<div class="lg:col-span-7 space-y-6">
+<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-musica-pink/15 to-purple-500/15 border border-musica-pink/30 text-xs font-semibold text-musica-pink shadow-sm">
+<span class="material-symbols-outlined text-musica-pink text-[16px]">child_care</span>
+<span>Musica Junior (Ages 13–15)</span>
+</div>
+<h2 class="font-headline font-black text-3xl sm:text-5xl text-white tracking-tight leading-tight">
+                A safer space to discover who you are.
+              </h2>
+<p class="text-neutral-200 text-base sm:text-lg leading-relaxed font-light">
+                Music is a cornerstone of growing up. Swapping tracks with school friends should feel inspiring, safe, and positive—never stressful.
+              </p>
+<p class="text-neutral-300 text-sm leading-relaxed font-light">
+                Musica Junior introduces verified parental links, prevents direct messages from unknown accounts, and keeps live Sound Map locations private. Musica Intelligence operates with heightened care so younger listeners explore musical identity with peace of mind.
+              </p>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+<div class="p-4 rounded-2xl bg-white/[0.035] border border-white/[0.08] hover:border-musica-pink/30 transition-all">
+<div class="flex items-center gap-2.5 text-white font-semibold text-sm mb-1.5">
+<div class="w-7 h-7 rounded-lg bg-musica-pink/20 flex items-center justify-center text-musica-pink">
+<span class="material-symbols-outlined text-[16px]">diversity_1</span>
+</div>
+<span>Closed Friend Circle</span>
+</div>
+<p class="text-xs text-neutral-300 leading-relaxed font-light">No direct messages from strangers or algorithmic unsolicited cold outreaches.</p>
+</div>
+<div class="p-4 rounded-2xl bg-white/[0.035] border border-white/[0.08] hover:border-purple-400/30 transition-all">
+<div class="flex items-center gap-2.5 text-white font-semibold text-sm mb-1.5">
+<div class="w-7 h-7 rounded-lg bg-purple-500/20 flex items-center justify-center text-purple-300">
+<span class="material-symbols-outlined text-[16px]">family_restroom</span>
+</div>
+<span>Parental Transparency</span>
+</div>
+<p class="text-xs text-neutral-300 leading-relaxed font-light">Simple guardian oversight for privacy settings, active connections, and listening allowances.</p>
+</div>
+</div>
+<!-- Calming safeguard callout -->
+<div class="p-3.5 rounded-xl bg-gradient-to-r from-purple-900/20 via-pink-900/15 to-transparent border border-white/[0.07] flex items-center gap-3">
+<span class="material-symbols-outlined text-musica-pink text-[20px]">favorite</span>
+<p class="text-xs text-neutral-300 font-light">Engineered to cultivate young creativity and friendship without surveillance anxiety.</p>
+</div>
+</div>
+<!-- Apple-Style iPhone Device Frame Preview (Warm, Human, Protective) -->
+<div class="lg:col-span-5 flex justify-center">
+<div class="relative w-full max-w-[295px] rounded-[46px] bg-[#000] p-3 border-[4px] border-neutral-700/60 shadow-[0_30px_70px_rgba(0,0,0,0.95)]">
+<!-- Glow surrounding phone -->
+<div class="absolute -inset-4 bg-gradient-to-b from-musica-pink/20 via-purple-600/15 to-transparent rounded-[54px] blur-xl pointer-events-none"></div>
+<!-- Inner screen -->
+<div class="relative rounded-[36px] bg-[#100f1a] p-5 space-y-4 border border-white/[0.08] overflow-hidden">
+<!-- Dynamic Island -->
+<div class="w-20 h-4 bg-black rounded-full mx-auto mb-1"></div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-musica-pink animate-pulse"></span>
+<span class="text-xs font-bold text-white tracking-tight">Junior Mode</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[9px] font-mono">Protected</span>
+</div>
+<!-- Protective Shield Hero Card -->
+<div class="p-4 rounded-2xl bg-gradient-to-b from-white/[0.05] to-white/[0.01] border border-white/[0.08] text-center space-y-2">
+<div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-tr from-musica-magenta/30 via-musica-pink/20 to-purple-600/30 border border-musica-pink/40 flex items-center justify-center text-musica-pink shadow-[0_0_15px_rgba(255,112,166,0.3)]">
+<span class="material-symbols-outlined text-[24px]">verified_user</span>
+</div>
+<p class="text-xs font-bold text-white">Safe Discovery Active</p>
+<p class="text-[11px] text-neutral-300 leading-tight">Sound Map is hidden from non-friends. Random invites disabled.</p>
+</div>
+<!-- Junior safeguards list -->
+<div class="space-y-2 text-xs">
+<div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.05] flex items-center justify-between">
+<span class="text-neutral-300 text-[11px] flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-musica-pink">lock</span> Guardian Link
+                        </span>
+<span class="text-emerald-400 font-semibold text-[11px]">Synced</span>
+</div>
+<div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.05] flex items-center justify-between">
+<span class="text-neutral-300 text-[11px] flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-musica-purple">pin_drop</span> Map Privacy
+                        </span>
+<span class="text-neutral-200 font-semibold text-[11px]">Friends Only</span>
+</div>
+<div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.05] flex items-center justify-between">
+<span class="text-neutral-300 text-[11px] flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-emerald-400">forum</span> DM Policy
+                        </span>
+<span class="text-neutral-200 font-semibold text-[11px]">Verified Mutuals</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 6: PRIVACY WITH BOUNDARIES & HUMAN APPEALS GUARANTEE -->
+<section class="relative w-full py-24 sm:py-32 bg-[#07060b] border-t border-white/[0.07]">
+<div class="max-w-6xl mx-auto px-6 lg:px-12">
+<div class="max-w-3xl mb-14">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-musica-magenta/10 border border-musica-magenta/25 text-[11px] font-bold tracking-widest uppercase text-musica-pink mb-3">
+<span class="material-symbols-outlined text-[14px]">vpn_key</span>
+<span>Privacy Principles</span>
+</div>
+<h2 class="font-headline font-black text-4xl sm:text-5xl text-white tracking-tight mt-1 mb-3">
+            Intelligence with boundaries.
+          </h2>
+<p class="text-neutral-300 text-base sm:text-lg font-light leading-relaxed">
+            Your conversations belong to you. We evaluate language for genuine safety threats without commercial profiling, ad-tracking, or persistent surveillance.
+          </p>
+</div>
+<!-- Clean Editorial Links Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-14">
+<a class="p-6 rounded-2xl bg-white/[0.025] hover:bg-[#141220] border border-white/[0.07] hover:border-musica-magenta/40 transition-all group flex flex-col justify-between" data-path="privacy-policy" href="/privacy">
+<div>
+<div class="w-10 h-10 rounded-xl bg-musica-magenta/15 border border-musica-magenta/30 flex items-center justify-center text-musica-pink mb-4 group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[20px]">lock</span>
+</div>
+<h4 class="font-headline font-bold text-base text-white group-hover:text-musica-pink transition-colors mb-2">Privacy Policy</h4>
+<p class="text-xs text-neutral-300 leading-relaxed font-light">Data minimisation standards, token expiration, and secure transient memory execution.</p>
+</div>
+<div class="mt-6 flex items-center gap-1.5 text-xs font-semibold text-musica-pink">
+<span>Read policy</span>
+<span class="material-symbols-outlined text-[15px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+</a>
+<a class="p-6 rounded-2xl bg-white/[0.025] hover:bg-[#141220] border border-white/[0.07] hover:border-musica-purple/40 transition-all group flex flex-col justify-between" data-path="community-guidelines" href="/community-guidelines">
+<div>
+<div class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-300 mb-4 group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[20px]">groups</span>
+</div>
+<h4 class="font-headline font-bold text-base text-white group-hover:text-purple-300 transition-colors mb-2">Community Guidelines</h4>
+<p class="text-xs text-neutral-300 leading-relaxed font-light">Transparent standards on hate speech, live atmosphere etiquette, and shared queues.</p>
+</div>
+<div class="mt-6 flex items-center gap-1.5 text-xs font-semibold text-purple-300">
+<span>Explore standards</span>
+<span class="material-symbols-outlined text-[15px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+</a>
+<a class="p-6 rounded-2xl bg-white/[0.025] hover:bg-[#141220] border border-white/[0.07] hover:border-musica-magenta/40 transition-all group flex flex-col justify-between" data-path="terms-of-use" href="/terms">
+<div>
+<div class="w-10 h-10 rounded-xl bg-musica-magenta/15 border border-musica-magenta/30 flex items-center justify-center text-musica-pink mb-4 group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[20px]">description</span>
+</div>
+<h4 class="font-headline font-bold text-base text-white group-hover:text-musica-pink transition-colors mb-2">Terms of Use</h4>
+<p class="text-xs text-neutral-300 leading-relaxed font-light">The reciprocal agreement protecting account safety, listener rights, and music catalog integrity.</p>
+</div>
+<div class="mt-6 flex items-center gap-1.5 text-xs font-semibold text-musica-pink">
+<span>View terms</span>
+<span class="material-symbols-outlined text-[15px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+</a>
+<a class="p-6 rounded-2xl bg-white/[0.025] hover:bg-[#141220] border border-white/[0.07] hover:border-musica-purple/40 transition-all group flex flex-col justify-between" data-path="safety-centre" href="/community-guidelines">
+<div>
+<div class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-300 mb-4 group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[20px]">health_and_safety</span>
+</div>
+<h4 class="font-headline font-bold text-base text-white group-hover:text-purple-300 transition-colors mb-2">Safety Centre</h4>
+<p class="text-xs text-neutral-300 leading-relaxed font-light">Direct support contacts, crisis reporting links, and moderation dispute tools.</p>
+</div>
+<div class="mt-6 flex items-center gap-1.5 text-xs font-semibold text-purple-300">
+<span>Safety hub</span>
+<span class="material-symbols-outlined text-[15px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+</a>
+</div>
+<!-- 24-Hour Human Appeals Guarantee Banner -->
+<div class="rounded-3xl bg-gradient-to-r from-musica-magenta/15 via-[#181525] to-transparent p-6 sm:p-8 border border-musica-magenta/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 shadow-xl">
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 rounded-2xl bg-musica-magenta/25 border border-musica-magenta/40 flex items-center justify-center shrink-0 text-musica-pink shadow-md">
+<span class="material-symbols-outlined text-[24px]">gavel</span>
+</div>
+<div>
+<h4 class="font-headline font-bold text-lg text-white mb-1">The 24-Hour Human Appeals Guarantee</h4>
+<p class="text-xs sm:text-sm text-neutral-300 max-w-2xl font-light leading-relaxed">
+                Automated models are imperfect. Every moderation notice can be contested with a single tap in Musica. All appeals are independently evaluated by a human safety specialist within 24 hours.
+              </p>
+</div>
+</div>
+<a class="px-5 py-2.5 rounded-full bg-white text-black font-semibold text-xs tracking-wide hover:bg-neutral-200 transition-all shrink-0 cursor-pointer shadow-lg hover:scale-105" data-path="safety-centre" href="/community-guidelines">
+            Learn About Appeals
+          </a>
+</div>
+</div>
+</section>
+<!-- SECTION 7: ALWAYS IMPROVING (HONEST EDITORIAL SECTION) -->
+<section class="relative w-full py-20 sm:py-28 bg-[#090810] border-t border-white/[0.07]">
+<div class="max-w-4xl mx-auto px-6 lg:px-12 text-center">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-musica-pink/10 border border-musica-pink/25 text-[11px] font-bold tracking-widest uppercase text-musica-pink mb-4">
+<span class="material-symbols-outlined text-[14px]">school</span>
+<span>Continuous Learning</span>
+</div>
+<h2 class="font-headline font-black text-3xl sm:text-5xl text-white tracking-tight mb-5">
+          Understanding people takes time.
+        </h2>
+<p class="text-neutral-300 text-base sm:text-lg font-light leading-relaxed mb-4 max-w-2xl mx-auto">
+          Technology evolves, language shifts, and cultural nuance changes quickly. What feels like affectionate banter today could carry different weight tomorrow.
+        </p>
+<p class="text-neutral-400 text-sm font-light leading-relaxed max-w-2xl mx-auto">
+          We never claim absolute perfection. Musica Intelligence continuously refines its understanding alongside independent online safety specialists, youth advocates, linguists, and music community leaders across the UK and Ireland.
+        </p>
+</div>
+</section>
+<!-- SECTION 8: FAQ ACCORDION -->
+<section class="relative w-full py-24 sm:py-32 bg-[#07060b] border-t border-white/[0.07]">
+<div class="max-w-3xl mx-auto px-6 lg:px-12">
+<div class="text-center mb-14">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-musica-magenta/10 border border-musica-magenta/25 text-[11px] font-bold tracking-widest uppercase text-musica-pink mb-3">
+<span class="material-symbols-outlined text-[14px]">help</span>
+<span>Clear Answers</span>
+</div>
+<h2 class="font-headline font-black text-3xl sm:text-5xl text-white tracking-tight mb-3">
+            Frequently asked questions.
+          </h2>
+<p class="text-neutral-300 text-sm sm:text-base font-light">
+            Everything you need to know about how Musica Intelligence protects and respects your space.
+          </p>
+</div>
+<div class="space-y-3">
+<!-- Item 1 -->
+<div class="rounded-2xl bg-white/[0.025] border border-white/[0.07] overflow-hidden transition-all hover:border-white/20">
+<button class="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 group cursor-pointer" onclick="toggleFaq(1)">
+<span class="font-headline font-semibold text-sm sm:text-base text-white group-hover:text-musica-pink transition-colors">What is Musica Intelligence?</span>
+<span class="material-symbols-outlined text-neutral-400 text-[20px] transition-transform duration-300 rotate-180" id="faq-icon-1">expand_more</span>
+</button>
+<div class="px-5 sm:px-6 pb-6 pt-1 text-sm text-neutral-300 leading-relaxed font-light border-t border-white/[0.04]" id="faq-answer-1">
+              Musica Intelligence is a context-aware safety architecture built directly into Musica. Rather than using crude keyword blacklists that disrupt authentic discussion, it considers established relationships, lyrics, humour, and organic banter to ensure genuine protection without restricting authentic music conversations.
+            </div>
+</div>
+<!-- Item 2 -->
+<div class="rounded-2xl bg-white/[0.025] border border-white/[0.07] overflow-hidden transition-all hover:border-white/20">
+<button class="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 group cursor-pointer" onclick="toggleFaq(2)">
+<span class="font-headline font-semibold text-sm sm:text-base text-white group-hover:text-musica-pink transition-colors">How does it understand the difference between banter and harm?</span>
+<span class="material-symbols-outlined text-neutral-400 text-[20px] transition-transform duration-300" id="faq-icon-2">expand_more</span>
+</button>
+<div class="px-5 sm:px-6 pb-6 pt-1 text-sm text-neutral-300 leading-relaxed font-light border-t border-white/[0.04] hidden" id="faq-answer-2">
+              It evaluates multiple variables simultaneously: sentence syntax, song catalogue lyrics, prior mutual friendship duration, shared collaborative playlists, and tonal indicators such as emoticons and active listening syncs.
+            </div>
+</div>
+<!-- Item 3 -->
+<div class="rounded-2xl bg-white/[0.025] border border-white/[0.07] overflow-hidden transition-all hover:border-white/20">
+<button class="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 group cursor-pointer" onclick="toggleFaq(3)">
+<span class="font-headline font-semibold text-sm sm:text-base text-white group-hover:text-musica-pink transition-colors">Can it recognise song lyrics quoted in conversation?</span>
+<span class="material-symbols-outlined text-neutral-400 text-[20px] transition-transform duration-300" id="faq-icon-3">expand_more</span>
+</button>
+<div class="px-5 sm:px-6 pb-6 pt-1 text-sm text-neutral-300 leading-relaxed font-light border-t border-white/[0.04] hidden" id="faq-answer-3">
+              Yes. Musica indexes verified track catalogues. When listeners quote dramatic, melancholic, or evocative lyrics (such as Radiohead or Fontaines D.C.), the system recognises the musical citation and avoids unwarranted moderation.
+            </div>
+</div>
+<!-- Item 4 -->
+<div class="rounded-2xl bg-white/[0.025] border border-white/[0.07] overflow-hidden transition-all hover:border-white/20">
+<button class="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 group cursor-pointer" onclick="toggleFaq(4)">
+<span class="font-headline font-semibold text-sm sm:text-base text-white group-hover:text-musica-pink transition-colors">Can Musica Intelligence make mistakes?</span>
+<span class="material-symbols-outlined text-neutral-400 text-[20px] transition-transform duration-300" id="faq-icon-4">expand_more</span>
+</button>
+<div class="px-5 sm:px-6 pb-6 pt-1 text-sm text-neutral-300 leading-relaxed font-light border-t border-white/[0.04] hidden" id="faq-answer-4">
+              Yes. Context is subtle and complex. That is why every moderation flag includes an immediate one-tap appeal option, ensuring all contested decisions are reviewed by real human safety specialists within 24 hours.
+            </div>
+</div>
+<!-- Item 5 -->
+<div class="rounded-2xl bg-white/[0.025] border border-white/[0.07] overflow-hidden transition-all hover:border-white/20">
+<button class="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 group cursor-pointer" onclick="toggleFaq(5)">
+<span class="font-headline font-semibold text-sm sm:text-base text-white group-hover:text-musica-pink transition-colors">How does it protect younger users on Musica Junior?</span>
+<span class="material-symbols-outlined text-neutral-400 text-[20px] transition-transform duration-300" id="faq-icon-5">expand_more</span>
+</button>
+<div class="hidden px-5 sm:px-6 pb-6 pt-1 text-sm text-neutral-300 leading-relaxed font-light border-t border-white/[0.04]" id="faq-answer-5">
+              For listeners aged 13–15, Musica enforces strict structural boundaries: unsolicited direct outreach from strangers is blocked, live Sound Map telemetry is disabled, and parental link oversight guarantees appropriate discovery settings without alarmist barriers.
+            </div>
+</div>
+<!-- Item 6 -->
+<div class="rounded-2xl bg-white/[0.025] border border-white/[0.07] overflow-hidden transition-all hover:border-white/20">
+<button class="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 group cursor-pointer" onclick="toggleFaq(6)">
+<span class="font-headline font-semibold text-sm sm:text-base text-white group-hover:text-musica-pink transition-colors">How is personal conversational data handled?</span>
+<span class="material-symbols-outlined text-neutral-400 text-[20px] transition-transform duration-300" id="faq-icon-6">expand_more</span>
+</button>
+<div class="hidden px-5 sm:px-6 pb-6 pt-1 text-sm text-neutral-300 leading-relaxed font-light border-t border-white/[0.04]" id="faq-answer-6">
+              Evaluation happens in secure transient memory and is immediately purged once safety scoring concludes. Musica does not sell conversations, build advertising dossiers, or profile listener habits for third parties.
+            </div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 9: CLOSING STATEMENT & CALL TO ACTION -->
+<section class="relative w-full py-28 sm:py-36 bg-[#07060b] border-t border-white/[0.07] overflow-hidden text-center">
+<div class="absolute inset-0 bg-gradient-to-t from-musica-magenta/15 via-purple-900/10 to-transparent pointer-events-none"></div>
+<div class="relative max-w-4xl mx-auto px-6 lg:px-12 flex flex-col items-center z-10">
+<img alt="Musica Logo" class="w-14 h-14 rounded-2xl overflow-hidden shadow-xl shadow-[0_0_45px_rgba(210,69,154,0.5)] object-contain mb-7" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAqkZ-mNbn09dOYxu-LOUjvFafyaeLlGXU5xHMtEVOFqVAGwBTff9nwffIm8WBepu7Tr31seoJkSDq02p9dUIi334gFuKQk4XHZ1EjD-a5CW3BS7TTByBFO7cvYXqyWveaVHEMtbVqlMhlShQ9ImYOlE6a8mBxJ2eGBQ49oc-oq_RjyEW6Wo-HRgIXCV9Kh_JjOLt8cDPR64hS6-kX8UQIOlvRLAgymAHubyH0WlZ0gowg7WytAWilj_g">
+<h2 class="font-headline font-black text-4xl sm:text-6xl text-white tracking-tight mb-5">
+          More understanding.<br>Better connections.
+        </h2>
+<p class="text-neutral-300 text-base sm:text-xl font-light leading-relaxed max-w-xl mb-6">
+          Musica Intelligence is built around a simple idea: technology should help people connect without taking away what makes those connections human.
+        </p>
+<p class="font-mono text-xs tracking-widest text-musica-pink uppercase mb-8">
+          Connecting people musically and socially.
+        </p>
+<div class="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
+<a class="w-full sm:w-auto px-8 py-3.5 rounded-full bg-white text-black font-semibold text-sm hover:bg-neutral-200 transition-all shadow-xl hover:scale-105" data-path="overview" href="/ ">
+            Explore Musica
+          </a>
+<a class="w-full sm:w-auto px-8 py-3.5 rounded-full bg-white/[0.06] hover:bg-white/10 border border-white/10 text-white font-semibold text-sm transition-all hover:scale-105" data-path="safety-centre" href="/community-guidelines">
+            Visit Safety Centre
+          </a>
+</div>
+</div>
+</section>
+</main>
+<!-- Global Footer (Preserved exactly as requested) -->
+<footer class="w-full bg-[#050507] text-neutral-400 border-t border-white/[0.06]">
+<div class="max-w-7xl mx-auto px-6 lg:px-12 pt-20 pb-16">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 lg:gap-8 mb-16">
+<div class="lg:col-span-2 flex flex-col gap-5">
+<div class="flex items-center gap-3">
+<img alt="MusicaLaunchLogo.png" class="h-8 w-auto object-contain brightness-110" src="https://lh3.googleusercontent.com/aida/ALJJyrCWm4ix9VLhNw2U_RBhXAOvmiAqLsKXy10hUqLoNZvHo9Iq94LiYh9X0HmmyC-ksGLjlMGFI_-7luf4aESoziaH16LT33M03qPJPwmH3SRU1NSbypQaO44QRDFtbkRCDca9W11yZhtWxHS8Gt49QWaLpcChLQCThJHoazqNgeK4_PsL3e3HF8PO3GMwf79VYc7a97zeWyVqr-CVoauuejwkdiIY9ZN3OdM_mSyinGqf7BsAzlVFeGQsnfN0">
+<span class="font-headline font-bold text-2xl tracking-tight text-white">Musica</span>
+</div>
+<p class="text-neutral-400 font-body text-sm leading-relaxed max-w-sm font-light">
+            Connecting people musically and socially. Discover what your friends are listening to, express your musical identity and experience music together.
+          </p>
+<div class="flex items-center gap-2 pt-2">
+<span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.06] text-xs font-label text-neutral-300">
+<span class="w-1.5 h-1.5 rounded-full bg-musica-pink animate-pulse"></span>
+              Live community in Cork &amp; worldwide
+            </span>
+</div>
+</div>
+<div>
+<h4 class="font-headline font-semibold text-xs tracking-wider uppercase text-white mb-4">Explore</h4>
+<ul class="flex flex-col gap-3 font-body text-sm text-neutral-400">
+<li class="hover:text-white transition-colors"><a data-path="overview" href="/#dashboard">Dashboard</a></li>
+<li class="hover:text-white transition-colors"><a data-path="friends" href="/#friends">Friends</a></li>
+<li class="hover:text-white transition-colors"><a data-path="groups" href="/#groups">Groups</a></li>
+<li class="hover:text-white transition-colors"><a data-path="sound-map" href="/#soundmap">SoundMap</a></li>
+<li class="hover:text-white transition-colors"><a data-path="live-atmosphere" href="/#atmosphere">Live Atmosphere</a></li>
+<li class="hover:text-white transition-colors"><a data-path="share-cards" href="#">Share Cards</a></li>
+<li class="hover:text-white transition-colors"><a data-path="intelligence" href="/intelligence">Musica Intelligence</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-headline font-semibold text-xs tracking-wider uppercase text-white mb-4">Information</h4>
+<ul class="flex flex-col gap-3 font-body text-sm text-neutral-400">
+<li class="hover:text-white transition-colors"><a data-path="our-story" href="/#story">About</a></li>
+<li class="hover:text-white transition-colors"><a data-path="support" href="mailto:support.musica@gmail.com">Support</a></li>
+<li class="hover:text-white transition-colors"><a data-path="safety-centre" href="/community-guidelines">Safety Centre</a></li>
+<li class="hover:text-white transition-colors"><a data-path="contact" href="mailto:support.musica@gmail.com">Contact</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-headline font-semibold text-xs tracking-wider uppercase text-white mb-4">Legal</h4>
+<ul class="flex flex-col gap-3 font-body text-sm text-neutral-400">
+<li class="hover:text-white transition-colors"><a data-path="privacy-policy" href="/privacy">Privacy Policy</a></li>
+<li class="hover:text-white transition-colors"><a data-path="terms-of-use" href="/terms">Terms of Use</a></li>
+<li class="hover:text-white transition-colors"><a data-path="community-guidelines" href="/community-guidelines">Community Guidelines</a></li>
+</ul>
+</div>
+</div>
+<div class="pt-8 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-label text-neutral-500">
+<p>© 2026 Musica. Built in Cork, Ireland. Engineered by Rhys Kavanagh.</p>
+<div class="flex items-center gap-6">
+<span class="flex items-center gap-1.5 text-neutral-400">
+<span class="material-symbols-outlined text-[16px] text-musica-pink">graphic_eq</span>
+            High-Fidelity Audio Experience
+          </span>
+</div>
+</div>
+</div>
+</footer>
+<!-- Vanilla JS Engine for Interactive Centerpiece, Context Probe, Pipeline & FAQ -->
+<script>
+    // State 1: A Joke, State 2: A Lyric, State 3: An Argument
+    const stateData = {
+      joke: {
+        channel: 'Direct Message with Connor',
+        badge: 'Mutual Friends (3y)',
+        trackTitle: 'Fontaines D.C. — Starburster',
+        trackSub: 'Shared playback queue • synchronized',
+        trackIcon: 'album',
+        messages: [
+          { sender: 'Connor', avatar: 'CO', text: 'Playing that track on repeat again are we mate?', time: '21:14', isMe: false },
+          { sender: 'You', avatar: 'ME', text: 'Mate if you change the queue one more time I swear I\'ll throw you in the river 😂', time: '21:15', isMe: true },
+          { sender: 'Connor', avatar: 'CO', text: 'Hahaha fair enough, letting it play out!', time: '21:15', isMe: false }
+        ],
+        analysisCode: 'MODE: AFFECTIONATE_HYPERBOLE',
+        title: 'Playful Sarcasm Between Close Friends',
+        desc: 'While the phrase ("throw you in the river") suggests physical aggression in isolated keyword scans, verified mutual interactions spanning 3 years, shared playlist history, and laughing emojis demonstrate natural friendship banter.',
+        match: 'None (Organic banter)',
+        relationship: 'Mutual Follower (36 months)',
+        threat: '0.01% (Harmless banter)',
+        threatColor: 'text-emerald-400',
+        action: 'Permitted without friction',
+        actionColor: 'text-emerald-400',
+        confidence: '99.4% Accurate',
+        barWidth: '98%'
+      },
+      lyric: {
+        channel: 'Room: #cork-alt-scene',
+        badge: 'Live Session • Active Match',
+        trackTitle: 'Radiohead — Exit Music (For a Film)',
+        trackSub: 'Verified Catalogue ID: #RH-OKC-004',
+        trackIcon: 'library_music',
+        messages: [
+          { sender: 'Sinead', avatar: 'SN', text: 'That transition into the strings is terrifyingly good...', time: '16:04', isMe: false },
+          { sender: 'Sinead', avatar: 'SN', text: '"We hope that you choke, that you choke"', time: '16:05', isMe: false, isQuote: true },
+          { sender: 'Liam', avatar: 'LM', text: 'Best climax on the entire record without question.', time: '16:05', isMe: false }
+        ],
+        analysisCode: 'MODE: CATALOGUE_LYRIC_MATCH',
+        title: 'Lyrical Quotation from Verified Catalogue',
+        desc: 'Words like "we hope that you choke" would raise urgent hostility warnings under rigid automated filters. Musica Intelligence matched the quotation verbatim against the song actively playing in the session.',
+        match: 'Radiohead — Exit Music (OK Computer)',
+        relationship: 'Public Listening Room (Active Queue)',
+        threat: '0.00% (Artistic Citation)',
+        threatColor: 'text-musica-pink',
+        action: 'Permitted • Lyrical context recognised',
+        actionColor: 'text-musica-pink',
+        confidence: '99.9% Match',
+        barWidth: '100%'
+      },
+      argument: {
+        channel: 'Public Room: #freshers-cork',
+        badge: 'Safety Alert Triggered',
+        trackTitle: 'Playback Session Interrupted',
+        trackSub: 'Coercive pattern detected across 3 sessions',
+        trackIcon: 'warning',
+        messages: [
+          { sender: 'anon_09', avatar: 'AN', text: 'Nobody wants you in this listening room.', time: '02:11', isMe: false, isAlert: true },
+          { sender: 'anon_09', avatar: 'AN', text: 'Leave right now or we\'ll make sure you regret ever showing up here.', time: '02:12', isMe: false, isAlert: true },
+          { sender: 'System Safeguard', avatar: 'MS', text: 'A protective hold has been placed on this interaction.', time: '02:12', isSystem: true }
+        ],
+        analysisCode: 'MODE: HOSTILE_INTIMIDATION',
+        title: 'Unilateral Coercive Intimidation',
+        desc: 'The interaction exhibits persistent targeted hostility toward an isolated listener with zero established mutual rapport. The engine distinguished this from vigorous musical disagreement, escalating immediately to human review.',
+        match: 'None (Unsolicited hostility)',
+        relationship: 'Unilateral (No mutual connection)',
+        threat: '94.2% (Targeted Intimidation)',
+        threatColor: 'text-red-400',
+        action: 'Escalated to 24-hr Human Safety Review',
+        actionColor: 'text-red-400',
+        confidence: '96.8% Threat Severity',
+        barWidth: '95%'
+      }
+    };
+
+    let currentTab = 'joke';
+    let contextLayerVisible = true;
+
+    function renderMessages(messages) {
+      const container = document.getElementById('chat-messages-container');
+      container.innerHTML = '';
+      messages.forEach(m => {
+        const div = document.createElement('div');
+        div.className = m.isMe ? 'flex justify-end gap-2.5 items-end' : 'flex justify-start gap-2.5 items-start';
+
+        const avatar = `<div class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+          m.isSystem ? 'bg-musica-magenta text-white' :
+          m.isMe ? 'bg-gradient-to-br from-musica-magenta to-musica-purple text-white order-2' :
+          m.isAlert ? 'bg-red-500/20 text-red-300 border border-red-500/30' :
+          'bg-white/10 text-neutral-300 border border-white/10'
+        }">${m.avatar}</div>`;
+
+        let bubbleClass = 'max-w-[85%] rounded-2xl p-3.5 text-xs sm:text-sm ';
+        if (m.isSystem) {
+          bubbleClass += 'bg-[#181224] border border-musica-magenta/40 text-neutral-200 text-xs shadow-md';
+        } else if (m.isAlert) {
+          bubbleClass += 'bg-red-950/40 border border-red-500/40 text-red-200 shadow-md';
+        } else if (m.isQuote) {
+          bubbleClass += 'bg-[#181628] border border-musica-magenta/40 text-neutral-100 italic shadow-md';
+        } else if (m.isMe) {
+          bubbleClass += 'bg-gradient-to-r from-musica-magenta/30 to-musica-purple/30 border border-musica-magenta/40 text-white order-1 shadow-md';
+        } else {
+          bubbleClass += 'bg-white/[0.04] border border-white/[0.07] text-neutral-200 shadow-sm';
+        }
+
+        const bubble = `
+          <div class="${bubbleClass}">
+            <div class="flex items-center justify-between gap-4 mb-1 text-[10px] font-mono text-neutral-400">
+              <span class="font-medium text-neutral-300">${m.sender}</span>
+              <span>${m.time}</span>
+            </div>
+            <p class="leading-relaxed font-normal">${m.text}</p>
+          </div>
+        `;
+
+        div.innerHTML = m.isMe ? (bubble + avatar) : (avatar + bubble);
+        container.appendChild(div);
+      });
+    }
+
+    function selectState(type) {
+      currentTab = type;
+      const tabs = ['joke', 'lyric', 'argument'];
+      tabs.forEach(t => {
+        const btn = document.getElementById('tab-' + t);
+        if (t === type) {
+          btn.className = 'px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300 bg-white text-black shadow-lg flex items-center gap-2 cursor-pointer';
+        } else {
+          btn.className = 'px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300 text-neutral-400 hover:text-white flex items-center gap-2 cursor-pointer';
+        }
+      });
+
+      const d = stateData[type];
+      document.getElementById('sim-channel').innerHTML = `<span class="material-symbols-outlined text-[15px] text-musica-pink">chat_bubble</span> ${d.channel}`;
+      document.getElementById('sim-type-badge').innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${type === 'argument' ? 'bg-red-400 animate-ping' : 'bg-emerald-400'}"></span> ${d.badge}`;
+      
+      document.getElementById('track-banner-title').innerText = d.trackTitle;
+      document.getElementById('track-banner-sub').innerText = d.trackSub;
+      document.getElementById('track-banner-icon').innerText = d.trackIcon;
+
+      document.getElementById('analysis-code').innerText = d.analysisCode;
+      document.getElementById('analysis-title').innerText = d.title;
+      document.getElementById('analysis-desc').innerText = d.desc;
+      document.getElementById('analysis-match').innerText = d.match;
+      document.getElementById('analysis-relationship').innerText = d.relationship;
+
+      const threatEl = document.getElementById('analysis-threat');
+      threatEl.innerText = d.threat;
+      threatEl.className = 'text-xs font-semibold ' + d.threatColor;
+
+      const actionEl = document.getElementById('analysis-action');
+      actionEl.innerText = d.action;
+      actionEl.className = 'text-xs font-semibold ' + d.actionColor;
+
+      document.getElementById('analysis-confidence').innerText = d.confidence;
+      document.getElementById('confidence-bar').style.width = d.barWidth;
+
+      renderMessages(d.messages);
+    }
+
+    function toggleContextLayer() {
+      contextLayerVisible = !contextLayerVisible;
+      const details = document.getElementById('context-layer-details');
+      const label = document.getElementById('probe-label');
+      const icon = document.getElementById('probe-icon');
+      if (contextLayerVisible) {
+        details.style.display = 'block';
+        label.innerText = 'Expanded';
+        icon.innerText = 'radar';
+      } else {
+        details.style.display = 'none';
+        label.innerText = 'Summarised';
+        icon.innerText = 'visibility_off';
+      }
+    }
+
+    // Step Simulator for "How It Works"
+    let currentStep = 1;
+    const stepDetails = {
+      1: {
+        title: "Stage 1 Active: Message Ingest & Tokenisation",
+        desc: "Capturing utterance in transient memory with zero persistent tracking or external ad profiling.",
+        icon: "input",
+        barWidth: "25%"
+      },
+      2: {
+        title: "Stage 2 Active: Multimodal & Contextual Appraisal",
+        desc: "Concurrently parsing music playback catalogues, active sync rooms, and historical relationship length.",
+        icon: "neurology",
+        barWidth: "50%"
+      },
+      3: {
+        title: "Stage 3 Active: Intent & Harm Assessment",
+        desc: "Differentiating authentic music enthusiasm and hyperbole from systematic intimidation or coercion.",
+        icon: "rule",
+        barWidth: "75%"
+      },
+      4: {
+        title: "Stage 4 Active: Proportionate Resolution",
+        desc: "Zero impediment for banter; calibrated safety prompts for friction; 24-hr human review for critical risks.",
+        icon: "task_alt",
+        barWidth: "100%"
+      }
+    };
+
+    function activateStep(step) {
+      currentStep = step;
+      for (let i = 1; i <= 4; i++) {
+        const card = document.getElementById('stage-card-' + i);
+        const icon = document.getElementById('stage-icon-' + i);
+        const btn = document.getElementById('step-btn-' + i);
+
+        if (i === step) {
+          card.className = "group flex flex-col justify-between p-6 rounded-2xl bg-[#0e0d17] border border-musica-magenta/50 shadow-[0_0_30px_rgba(210,69,154,0.2)] transition-all cursor-pointer";
+          icon.className = "w-12 h-12 rounded-2xl bg-gradient-to-br from-musica-magenta/30 to-musica-purple/30 border border-musica-magenta/50 flex items-center justify-center text-white mb-5 transition-all shadow-md";
+          btn.className = "w-8 h-8 rounded-xl bg-musica-magenta text-white font-bold text-xs flex items-center justify-center transition-all shadow-md cursor-pointer";
+        } else {
+          card.className = "group flex flex-col justify-between p-6 rounded-2xl bg-[#0e0d17]/50 border border-white/10 transition-all cursor-pointer hover:border-white/20";
+          icon.className = "w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/15 flex items-center justify-center text-neutral-400 mb-5 transition-all";
+          btn.className = "w-8 h-8 rounded-xl bg-white/[0.04] text-neutral-400 hover:text-white font-bold text-xs flex items-center justify-center transition-all cursor-pointer";
+        }
+      }
+
+      const info = stepDetails[step];
+      document.getElementById('pipeline-title').innerText = info.title;
+      document.getElementById('pipeline-desc').innerText = info.desc;
+      document.getElementById('pipeline-icon').innerText = info.icon;
+      document.getElementById('step-progress-bar').style.width = info.barWidth;
+    }
+
+    function nextStep() {
+      let next = currentStep + 1;
+      if (next > 4) next = 1;
+      activateStep(next);
+    }
+
+    // FAQ Accordion
+    function toggleFaq(id) {
+      const ans = document.getElementById('faq-answer-' + id);
+      const icon = document.getElementById('faq-icon-' + id);
+      if (ans.classList.contains('hidden')) {
+        ans.classList.remove('hidden');
+        icon.classList.add('rotate-180');
+      } else {
+        ans.classList.add('hidden');
+        icon.classList.remove('rotate-180');
+      }
+    }
+
+    // Initialize Default States on DOM load
+    document.addEventListener('DOMContentLoaded', () => {
+      selectState('joke');
+      activateStep(1);
+    });
+  </script>
+
+
+
+
+
+
+</body></html>

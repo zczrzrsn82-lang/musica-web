@@ -1,0 +1,72 @@
+Build this multi-screen app with the following navigation flow.
+
+## Prototype Navigation Spec
+
+### Screens
+1. Musica — The Definitive Edition — Initial Screen
+2. Musica — Community Guidelines
+3. Musica — Privacy Policy (Plain & Clean)
+4. Musica — Intelligence (Flagship Edition)
+
+### Navigation Flow
+- Musica — The Definitive Edition:
+  - Element (xpath: `//header//nav//a[@href='/privacy']`) → Musica — Privacy Policy (Plain & Clean) (push transition)
+  - Element (xpath: `//main//section[@id='intelligence']//a[@href='/intelligence']`) → Musica — Intelligence (Flagship Edition) (push transition)
+  - Element (xpath: `//footer//a[@href='#intelligence']`) → Musica — Intelligence (Flagship Edition) (push transition)
+  - Element (xpath: `//footer//a[@href='/privacy']`) → Musica — Privacy Policy (Plain & Clean) (push transition)
+  - Element (xpath: `//footer//a[@href='/community-guidelines']`) → Musica — Community Guidelines (push transition)
+- Musica — Community Guidelines:
+  - Element (xpath: `//header//a[@href='/']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//header//nav//a[@data-path='overview']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//header//nav//a[@data-path='explore']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//header//nav//a[@data-path='intelligence']`) → Musica — Intelligence (Flagship Edition) (push transition)
+  - Element (xpath: `//header//nav//a[@data-path='privacy-policy']`) → Musica — Privacy Policy (Plain & Clean) (push transition)
+  - Element (xpath: `//main//a[@href='/']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//main//a[@href='/privacy']`) → Musica — Privacy Policy (Plain & Clean) (push transition)
+  - Element (xpath: `//footer//a[@href='/']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@href='/#friends']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@href='/#groups']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@href='/#soundmap']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@href='/#atmosphere']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@href='/intelligence']`) → Musica — Intelligence (Flagship Edition) (push transition)
+  - Element (xpath: `//footer//a[@href='/#story']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@href='/privacy']`) → Musica — Privacy Policy (Plain & Clean) (push transition)
+- Musica — Intelligence (Flagship Edition):
+  - Element (xpath: `//header//nav//a[@data-path='overview']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//header//nav//a[@data-path='friends']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//header//nav//a[@data-path='groups']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//header//nav//a[@data-path='sound-map']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//header//nav//a[@data-path='live-atmosphere']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//header//nav//a[@data-path='our-story']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//header//nav//a[@data-path='privacy-policy']`) → Musica — Privacy Policy (Plain & Clean) (push transition)
+  - Element (xpath: `//header//nav//a[@data-path='community-guidelines']`) → Musica — Community Guidelines (push transition)
+  - Element (xpath: `//main//a[@data-path='privacy-policy']`) → Musica — Privacy Policy (Plain & Clean) (push transition)
+  - Element (xpath: `//main//a[@data-path='community-guidelines']`) → Musica — Community Guidelines (push transition)
+  - Element (xpath: `//main//a[@data-path='safety-centre']`) → Musica — Community Guidelines (push transition)
+  - Element (xpath: `//main//section[last()]//a[@data-path='overview']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@data-path='overview']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@data-path='friends']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@data-path='groups']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@data-path='sound-map']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@data-path='live-atmosphere']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@data-path='our-story']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@data-path='safety-centre']`) → Musica — Community Guidelines (push transition)
+  - Element (xpath: `//footer//a[@data-path='privacy-policy']`) → Musica — Privacy Policy (Plain & Clean) (push transition)
+  - Element (xpath: `//footer//a[@data-path='community-guidelines']`) → Musica — Community Guidelines (push transition)
+- Musica — Privacy Policy (Plain & Clean):
+  - Element (xpath: `//header//a[@href='/']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//header//nav//a[@data-path='overview']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//header//nav//a[@data-path='intelligence']`) → Musica — Intelligence (Flagship Edition) (push transition)
+  - Element (xpath: `//header//nav//a[@data-path='community-guidelines']`) → Musica — Community Guidelines (push transition)
+  - Element (xpath: `//footer//a[@href='/']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@data-path='overview']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@data-path='dashboard']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@data-path='friends']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@data-path='groups']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@data-path='soundmap']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@data-path='live-atmosphere']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@data-path='intelligence']`) → Musica — Intelligence (Flagship Edition) (push transition)
+  - Element (xpath: `//footer//a[@data-path='about']`) → Musica — The Definitive Edition (push_back transition)
+  - Element (xpath: `//footer//a[@data-path='community-guidelines']`) → Musica — Community Guidelines (push transition)
+
+Make sure the screen are connected as defined in the navigation flow.
