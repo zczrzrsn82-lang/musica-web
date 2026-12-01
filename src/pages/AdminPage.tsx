@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   collection,
   deleteDoc,
@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  ExternalLink,
   Eye,
   EyeOff,
   History,
@@ -30,6 +31,7 @@ import {
   Search,
   Send,
   ShieldAlert,
+  Sparkles,
   Trash2,
   UserCheck,
   UserMinus,
@@ -50,7 +52,11 @@ import {
   BLUEPRINT_MAX_PREVIEW_LEN,
   BLUEPRINT_MAX_RECIPIENTS,
   BLUEPRINT_MAX_SUBJECT_LEN,
+  BLUEPRINT_MAX_TESTFLIGHT_URL_LEN,
+  BLUEPRINT_TESTFLIGHT_URL_PATTERN,
   db,
+  DEFAULT_TESTFLIGHT_URL,
+  emailToSubscriberDocId,
   generateSafeDocId,
   handleFirestoreError,
   NEWSLETTER_SENDER_EMAIL,
@@ -58,7 +64,10 @@ import {
 } from '../firebase';
 import { NavigateFn } from '../types/navigation';
 import { normalizeEmail, validateEmail } from '../utils/emailValidation';
-import { sendNewsletterViaGmail } from '../utils/gmailSender';
+import {
+  sendNewsletterViaGmail,
+  sendTestflightWelcomeViaGmail,
+} from '../utils/gmailSender';
 
 interface AdminPageProps {
   onNavigate: NavigateFn;
@@ -70,6 +79,7 @@ interface Subscriber {
   status: 'active' | 'unsubscribed';
   source: 'newsletter-form' | 'admin-added';
   subscribedAt: string;
+  testflightSent: boolean;
 }
 
 interface Campaign {
@@ -253,10 +263,25 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [subject, setSubject] = useState('');
   const [previewText, setPreviewText] = useState('');
   const [body, setBody] = useState('');
+  const [includeTestflightCta, setIncludeTestflightCta] = useState(true);
   const [composerError, setComposerError] = useState<string | null>(null);
   const [savingCampaign, setSavingCampaign] = useState(false);
   const [sendingGmail, setSendingGmail] = useState(false);
   const [confirmSendOpen, setConfirmSendOpen] = useState(false);
+
+  // TestFlight Beta Link & Auto-Send settings state
+  const [testflightUrl, setTestflightUrl] = useState(DEFAULT_TESTFLIGHT_URL);
+  const [testflightUrlDraft, setTestflightUrlDraft] = useState(DEFAULT_TESTFLIGHT_URL);
+  const [autoSendTestflight, setAutoSendTestflight] = useState(true);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [sendingTestflightId, setSendingTestflightId] = useState<string | null>(null);
+  const [serverAutoSender, setServerAutoSender] = useState<{
+    checked: boolean;
+    configured: boolean;
+    senderEmail: string | null;
+  }>({ checked: false, configured: false, senderEmail: null });
+  const inFlightTestflightIdsRef = useRef<Set<string>>(new Set());
 
   // Musica Room post composer state
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
@@ -316,6 +341,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
             status: d.status === 'unsubscribed' ? 'unsubscribed' : 'active',
             source: d.source === 'admin-added' ? 'admin-added' : 'newsletter-form',
             subscribedAt: timestampToIso(d.subscribedAt),
+            testflightSent: d.testflightSent === true,
           };
         });
         setSubscribers(items);
@@ -327,6 +353,29 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
           handleFirestoreError(err, OperationType.LIST, 'newsletterSubscribers');
         } catch (wrapped) {
           setFatalError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+        }
+      }
+    );
+
+    const unsubscribeSettings = onSnapshot(
+      doc(db, 'appSettings', 'public'),
+      (docSnap) => {
+        if (docSnap.exists()) {
+          const d = docSnap.data();
+          if (typeof d.testflightUrl === 'string' && d.testflightUrl.startsWith('https://')) {
+            setTestflightUrl(d.testflightUrl);
+            setTestflightUrlDraft(d.testflightUrl);
+          }
+          if (typeof d.autoSendTestflight === 'boolean') {
+            setAutoSendTestflight(d.autoSendTestflight);
+          }
+        }
+      },
+      (err) => {
+        try {
+          handleFirestoreError(err, OperationType.GET, 'appSettings/public');
+        } catch {
+          // Keep default TestFlight URL
         }
       }
     );
@@ -421,6 +470,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
 
     return () => {
       unsubscribeSubscribers();
+      unsubscribeSettings();
       unsubscribeCampaigns();
       unsubscribeRoomPosts();
     };
@@ -431,6 +481,131 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     const validSet = new Set(subscribers.map((s) => s.id));
     setSelectedIds((prev) => prev.filter((id) => validSet.has(id)));
   }, [subscribers]);
+
+  // Check whether 24/7 server-side SMTP auto-sending is configured via environment secrets
+  useEffect(() => {
+    if (!authReady || !user || !isAdmin) return;
+    let active = true;
+    const checkServerSender = async () => {
+      try {
+        const res = await fetch('/api/newsletter/status');
+        if (!active) return;
+        if (res.ok) {
+          const data = (await res.json()) as {
+            configured?: boolean;
+            senderEmail?: string | null;
+          };
+          setServerAutoSender({
+            checked: true,
+            configured: data.configured === true,
+            senderEmail: typeof data.senderEmail === 'string' ? data.senderEmail : null,
+          });
+          return;
+        }
+      } catch {
+        // Static build without backend API
+      }
+      if (active) {
+        setServerAutoSender({ checked: true, configured: false, senderEmail: null });
+      }
+    };
+    void checkServerSender();
+    return () => {
+      active = false;
+    };
+  }, [authReady, user, isAdmin]);
+
+  // Auto-dispatch TestFlight welcome emails via Gmail when nr.musica.newsletter@gmail.com is connected
+  // (Skipped automatically when 24/7 server SMTP auto-sender is active to prevent duplicate emails)
+  useEffect(() => {
+    if (
+      !authReady ||
+      !user ||
+      !isAdmin ||
+      !autoSendTestflight ||
+      serverAutoSender.configured ||
+      !isAllowedGmailSender ||
+      !gmailAccessToken
+    ) {
+      return;
+    }
+
+    const pendingSubscribers = subscribers.filter(
+      (item) =>
+        item.status === 'active' &&
+        !item.testflightSent &&
+        item.email &&
+        !inFlightTestflightIdsRef.current.has(item.id)
+    );
+
+    if (pendingSubscribers.length === 0) return;
+
+    let cancelled = false;
+
+    const runAutoDispatch = async () => {
+      for (const subscriber of pendingSubscribers) {
+        if (cancelled) break;
+        inFlightTestflightIdsRef.current.add(subscriber.id);
+        try {
+          const res = await sendTestflightWelcomeViaGmail({
+            accessToken: gmailAccessToken,
+            senderEmail: NEWSLETTER_SENDER_EMAIL,
+            recipientEmail: subscriber.email,
+            testflightUrl,
+          });
+
+          if (res.authExpired) {
+            clearGmailToken();
+            inFlightTestflightIdsRef.current.delete(subscriber.id);
+            break;
+          }
+
+          if (res.delivered > 0) {
+            const docPath = `newsletterSubscribers/${subscriber.id}`;
+            try {
+              await updateDoc(doc(db, 'newsletterSubscribers', subscriber.id), {
+                status: subscriber.status,
+                testflightSent: true,
+                updatedAt: serverTimestamp(),
+              });
+            } catch (err) {
+              try {
+                handleFirestoreError(err, OperationType.UPDATE, docPath);
+              } catch {
+                // Ignore transient update error
+              }
+            }
+            showToast(
+              'success',
+              `Auto-sent Musica TestFlight link to ${subscriber.email}.`
+            );
+          } else {
+            inFlightTestflightIdsRef.current.delete(subscriber.id);
+          }
+        } catch {
+          inFlightTestflightIdsRef.current.delete(subscriber.id);
+        }
+      }
+    };
+
+    void runAutoDispatch();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    authReady,
+    user,
+    isAdmin,
+    autoSendTestflight,
+    serverAutoSender.configured,
+    isAllowedGmailSender,
+    gmailAccessToken,
+    subscribers,
+    testflightUrl,
+    clearGmailToken,
+    showToast,
+  ]);
 
   const handleGoogleSignIn = async () => {
     setAuthError(null);
@@ -543,7 +718,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
 
     setNewEmailError(null);
     setAddingEmail(true);
-    const docId = generateSafeDocId();
+    const docId = emailToSubscriberDocId(normalized);
     const docPath = `newsletterSubscribers/${docId}`;
 
     try {
@@ -551,6 +726,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         email: normalized,
         status: 'active',
         source: 'admin-added',
+        testflightSent: false,
         subscribedAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -564,6 +740,103 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       }
     } finally {
       setAddingEmail(false);
+    }
+  };
+
+  const handleSaveTestflightSettings = async (
+    nextUrl?: string,
+    nextAutoSend?: boolean
+  ) => {
+    if (!user || !isAdmin) return;
+    setSettingsError(null);
+
+    const candidateUrl = (nextUrl ?? testflightUrlDraft).trim();
+    const candidateAutoSend = nextAutoSend ?? autoSendTestflight;
+
+    if (
+      !candidateUrl ||
+      candidateUrl.length < 8 ||
+      candidateUrl.length > BLUEPRINT_MAX_TESTFLIGHT_URL_LEN ||
+      !BLUEPRINT_TESTFLIGHT_URL_PATTERN.test(candidateUrl)
+    ) {
+      setSettingsError(
+        'Enter a valid HTTPS TestFlight URL (for example, https://testflight.apple.com/join/...).'
+      );
+      return;
+    }
+
+    setSavingSettings(true);
+    const docPath = 'appSettings/public';
+    try {
+      await setDoc(doc(db, 'appSettings', 'public'), {
+        testflightUrl: candidateUrl,
+        autoSendTestflight: candidateAutoSend,
+        updatedByUid: user.uid,
+        updatedAt: serverTimestamp(),
+      });
+      setTestflightUrl(candidateUrl);
+      setTestflightUrlDraft(candidateUrl);
+      setAutoSendTestflight(candidateAutoSend);
+      showToast('success', 'Saved Musica TestFlight link & auto-send preferences.');
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.WRITE, docPath);
+      } catch {
+        setSettingsError('Could not save TestFlight settings right now.');
+      }
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleSendTestflightToSubscriber = async (subscriber: Subscriber) => {
+    if (!user || !isAdmin) return;
+    if (!isAllowedGmailSender || !gmailAccessToken) {
+      showToast(
+        'error',
+        `Connect ${NEWSLETTER_SENDER_EMAIL} first to send the TestFlight welcome email.`
+      );
+      return;
+    }
+
+    setSendingTestflightId(subscriber.id);
+    try {
+      const result = await sendTestflightWelcomeViaGmail({
+        accessToken: gmailAccessToken,
+        senderEmail: NEWSLETTER_SENDER_EMAIL,
+        recipientEmail: subscriber.email,
+        testflightUrl,
+      });
+
+      if (result.authExpired) {
+        clearGmailToken();
+      }
+
+      if (result.delivered > 0) {
+        const docPath = `newsletterSubscribers/${subscriber.id}`;
+        try {
+          await updateDoc(doc(db, 'newsletterSubscribers', subscriber.id), {
+            status: subscriber.status,
+            testflightSent: true,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, docPath);
+        }
+        showToast('success', `Sent TestFlight invite email to ${subscriber.email}.`);
+      } else {
+        showToast(
+          'error',
+          result.errors[0] || 'Could not send TestFlight email via Gmail.'
+        );
+      }
+    } catch (err) {
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Could not send TestFlight email.'
+      );
+    } finally {
+      setSendingTestflightId(null);
     }
   };
 
@@ -778,6 +1051,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         subject: validated.trimmedSubject,
         previewText: validated.trimmedPreview,
         body: validated.trimmedBody,
+        testflightUrl: includeTestflightCta ? testflightUrl : undefined,
       });
 
       if (result.authExpired) {
@@ -1327,6 +1601,122 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
            ===================================================================== */}
         {activeTab === 'subscribers' && (
           <section className="space-y-5">
+            {/* TestFlight Beta Link & Auto-Send Configuration Bar */}
+            <div className="rounded-2xl border border-[#d2459a]/30 bg-gradient-to-br from-[#23061a]/90 via-[#150410]/90 to-[#0d020a]/95 p-5 sm:p-6 space-y-4">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#ffafd6]">
+                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                    TestFlight Link &amp; Instant Signup Auto-Send
+                  </div>
+                  <p className="text-xs text-white/65 leading-relaxed max-w-2xl">
+                    New subscribers immediately unlock this TestFlight link on signup.{' '}
+                    {serverAutoSender.checked && serverAutoSender.configured ? (
+                      <>
+                        Automatic 24/7 server welcome emails are active from{' '}
+                        <span className="text-emerald-300 font-medium">
+                          {serverAutoSender.senderEmail}
+                        </span>
+                        .
+                      </>
+                    ) : (
+                      <>
+                        Add <span className="font-mono text-white/85">SMTP_USER</span> and{' '}
+                        <span className="font-mono text-white/85">SMTP_APP_PASSWORD</span> in
+                        Settings &rarr; Secrets for 24/7 automatic welcome emails, or connect{' '}
+                        <span className="text-white/90 font-medium">
+                          {NEWSLETTER_SENDER_EMAIL}
+                        </span>{' '}
+                        below.
+                      </>
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    disabled={savingSettings}
+                    onClick={() =>
+                      void handleSaveTestflightSettings(testflightUrlDraft, !autoSendTestflight)
+                    }
+                    className={`min-h-[38px] inline-flex items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      autoSendTestflight
+                        ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200'
+                        : 'border-white/15 bg-white/[0.04] text-white/70 hover:text-white'
+                    }`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        autoSendTestflight ? 'bg-emerald-400' : 'bg-white/35'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {autoSendTestflight ? 'Auto-Send TestFlight: ON' : 'Auto-Send TestFlight: OFF'}
+                  </button>
+
+                  {(!isAllowedGmailSender || !gmailAccessToken) && (
+                    <button
+                      type="button"
+                      disabled={connectingGmail}
+                      onClick={() => void handleConnectGmail()}
+                      className="min-h-[38px] inline-flex items-center gap-2 rounded-xl bg-white text-[#1f1f1f] px-3.5 py-1.5 text-xs font-semibold hover:bg-white/95 transition cursor-pointer disabled:opacity-60"
+                    >
+                      <GoogleMark />
+                      {connectingGmail ? 'Connecting…' : `Connect ${NEWSLETTER_SENDER_EMAIL}`}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <label htmlFor="admin-testflight-url" className="sr-only">
+                  Apple TestFlight Public Invite URL
+                </label>
+                <input
+                  id="admin-testflight-url"
+                  type="url"
+                  maxLength={BLUEPRINT_MAX_TESTFLIGHT_URL_LEN}
+                  value={testflightUrlDraft}
+                  onChange={(e) => {
+                    setTestflightUrlDraft(e.target.value);
+                    if (settingsError) setSettingsError(null);
+                  }}
+                  placeholder="https://testflight.apple.com/join/..."
+                  className="min-h-[42px] flex-1 rounded-xl bg-black/35 border border-white/15 px-3.5 py-2 text-xs sm:text-sm font-mono text-white placeholder:text-white/35 focus:outline-none focus:border-[#d2459a] focus:ring-2 focus:ring-[#d2459a]/25"
+                />
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={savingSettings}
+                    onClick={() =>
+                      void handleSaveTestflightSettings(testflightUrlDraft, autoSendTestflight)
+                    }
+                    className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] px-4 py-2 text-xs font-semibold text-white hover:opacity-95 transition cursor-pointer disabled:opacity-50"
+                  >
+                    <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                    {savingSettings ? 'Saving…' : 'Save TestFlight Link'}
+                  </button>
+                  <a
+                    href={testflightUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-white/80 hover:text-white hover:bg-white/10 transition"
+                  >
+                    Test Link
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+
+              {settingsError && (
+                <p role="alert" className="text-xs text-rose-300 flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{settingsError}</span>
+                </p>
+              )}
+            </div>
+
             {/* Toolbar: Search, Filter, Add Subscriber */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
               <div className="lg:col-span-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -1496,6 +1886,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                         </th>
                         <th className="py-3 px-4">Email</th>
                         <th className="py-3 px-4">Status</th>
+                        <th className="py-3 px-4">TestFlight</th>
                         <th className="py-3 px-4">Source</th>
                         <th className="py-3 px-4">Subscribed</th>
                         <th className="py-3 pl-4 pr-5 text-right">Actions</th>
@@ -1505,6 +1896,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                       {filteredSubscribers.map((item) => {
                         const isSelected = selectedIds.includes(item.id);
                         const isPendingDelete = pendingDeleteId === item.id;
+                        const isSendingTf = sendingTestflightId === item.id;
                         return (
                           <tr
                             key={item.id}
@@ -1540,6 +1932,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                                 {item.status === 'active' ? 'Active' : 'Unsubscribed'}
                               </span>
                             </td>
+                            <td className="py-3 px-4 whitespace-nowrap text-xs">
+                              {item.testflightSent ? (
+                                <span className="inline-flex items-center gap-1.5 text-[#ffafd6] font-medium">
+                                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                  Invite sent
+                                </span>
+                              ) : (
+                                <span className="text-white/45">Unlocked on web</span>
+                              )}
+                            </td>
                             <td className="py-3 px-4 text-xs text-white/55 whitespace-nowrap">
                               {item.source === 'newsletter-form' ? 'Signup form' : 'Added manually'}
                             </td>
@@ -1548,6 +1950,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                             </td>
                             <td className="py-3 pl-4 pr-5 text-right whitespace-nowrap">
                               <div className="inline-flex items-center justify-end gap-2">
+                                {item.status === 'active' && (
+                                  <button
+                                    type="button"
+                                    disabled={isSendingTf}
+                                    onClick={() => void handleSendTestflightToSubscriber(item)}
+                                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#ffafd6] hover:text-white hover:bg-[#d2459a]/25 transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    {isSendingTf
+                                      ? 'Sending…'
+                                      : item.testflightSent
+                                      ? 'Resend TestFlight'
+                                      : 'Send TestFlight'}
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => void handleToggleSubscriberStatus(item)}
@@ -1745,6 +2161,25 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                 />
               </div>
 
+              {/* Include TestFlight Download CTA Toggle */}
+              <label className="flex items-start gap-3 rounded-xl border border-white/12 bg-white/[0.03] p-3.5 cursor-pointer hover:bg-white/[0.05] transition-colors">
+                <input
+                  type="checkbox"
+                  checked={includeTestflightCta}
+                  onChange={(e) => setIncludeTestflightCta(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-white/30 bg-white/[0.04] accent-[#d2459a] [color-scheme:dark] cursor-pointer"
+                />
+                <div className="space-y-0.5 text-xs">
+                  <span className="font-semibold text-white block">
+                    Include Apple TestFlight beta invite button in email
+                  </span>
+                  <span className="text-white/55 block break-all">
+                    Embeds a highlighted “Open in Apple TestFlight” callout card linking to{' '}
+                    <span className="font-mono text-[#ffafd6]">{testflightUrl}</span>
+                  </span>
+                </div>
+              </label>
+
               {composerError && (
                 <div
                   role="alert"
@@ -1804,15 +2239,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
             {/* Live Branded Email Preview */}
             <aside className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#14050e] overflow-hidden">
               <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between text-xs text-white/55">
-                <span>Email preview</span>
+                <span>Live HTML Email Preview</span>
                 <span className="tabular-nums">
                   {composerRecipients.length} recipient{composerRecipients.length === 1 ? '' : 's'}
                 </span>
               </div>
 
               <div className="p-6 space-y-5">
-                <div className="space-y-1.5 pb-4 border-b border-white/10">
-                  <p className="text-xs font-semibold text-[#ffafd6]">Musica Newsletter</p>
+                <div className="space-y-2 pb-4 border-b border-white/10">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-block rounded-full border border-[#d2459a]/40 bg-[#d2459a]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#ffafd6]">
+                      Musica · Cork, Ireland
+                    </span>
+                    <span className="text-[11px] text-white/45">musica.irish</span>
+                  </div>
                   <h3 className="text-xl font-extrabold tracking-tight text-white [text-wrap:balance]">
                     {subject.trim() || 'Your subject line will appear here'}
                   </h3>
@@ -1821,7 +2261,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                   )}
                 </div>
 
-                <div className="space-y-3.5 text-sm text-white/80 leading-relaxed min-h-[160px]">
+                <div className="space-y-3.5 text-sm text-white/80 leading-relaxed min-h-[140px]">
                   {body.trim() ? (
                     body
                       .trim()
@@ -1839,9 +2279,35 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                   )}
                 </div>
 
-                <div className="pt-4 border-t border-white/10 text-xs text-white/45 leading-relaxed">
-                  You received this email because you signed up for Musica updates. Reply to this
-                  email anytime to unsubscribe.
+                {includeTestflightCta && (
+                  <div className="rounded-2xl border border-[#d2459a]/35 bg-[#200617] p-4 space-y-2.5">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#ffafd6]">
+                      iOS 18+ Early Access
+                    </p>
+                    <p className="text-sm font-bold text-white">
+                      Join the Musica TestFlight Beta
+                    </p>
+                    <p className="text-xs text-white/70 leading-relaxed">
+                      Install the latest Musica build on your iPhone with Apple TestFlight for live
+                      listening rooms, the Sound Map, and Liquid Glass visuals.
+                    </p>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] px-4 py-2 text-xs font-bold text-white">
+                      Open in Apple TestFlight →
+                    </span>
+                  </div>
+                )}
+
+                <div className="pt-4 border-t border-white/10 space-y-3 text-xs text-white/45 leading-relaxed">
+                  <p>
+                    You are receiving this email because you signed up for Musica updates and
+                    TestFlight access at <span className="text-[#ffafd6]">musica.irish</span>.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center rounded-full border border-white/15 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-white/75">
+                      Unsubscribe from Musica Newsletter
+                    </span>
+                    <span className="text-[11px] text-white/35">One-click opt-out included</span>
+                  </div>
                 </div>
               </div>
             </aside>

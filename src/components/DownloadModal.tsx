@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { Check, CheckCircle2, Copy, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { ArrowUpRight, Check, CheckCircle2, Copy, Loader2, UserMinus, X } from 'lucide-react';
 import { ASSETS } from '../constants/assets';
 import {
   BLUEPRINT_MAX_EMAIL_LEN,
   db,
-  generateSafeDocId,
+  DEFAULT_TESTFLIGHT_URL,
+  emailToSubscriberDocId,
   handleFirestoreError,
   OperationType,
 } from '../firebase';
@@ -25,7 +26,31 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
+  const [welcomeEmailSent, setWelcomeEmailSent] = useState(false);
+  const [unsubscribed, setUnsubscribed] = useState(false);
+  const [testflightUrl, setTestflightUrl] = useState<string>(DEFAULT_TESTFLIGHT_URL);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    const loadSettings = async () => {
+      try {
+        const snap = await getDoc(doc(db, 'appSettings', 'public'));
+        if (!active) return;
+        const url = snap.data()?.testflightUrl;
+        if (typeof url === 'string' && url.trim().startsWith('https://')) {
+          setTestflightUrl(url.trim());
+        }
+      } catch {
+        // Keep default fallback
+      }
+    };
+    void loadSettings();
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -40,18 +65,47 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
     const normalized = normalizeEmail(email).slice(0, BLUEPRINT_MAX_EMAIL_LEN);
     setError(null);
     setSubmitting(true);
+    setUnsubscribed(false);
 
-    const docId = generateSafeDocId();
+    const docId = emailToSubscriberDocId(normalized);
+    const docRef = doc(db, 'newsletterSubscribers', docId);
     const docPath = `newsletterSubscribers/${docId}`;
 
     try {
-      await setDoc(doc(db, 'newsletterSubscribers', docId), {
-        email: normalized,
-        status: 'active',
-        source: 'newsletter-form',
-        subscribedAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      try {
+        await setDoc(docRef, {
+          email: normalized,
+          status: 'active',
+          source: 'newsletter-form',
+          subscribedAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+          testflightSent: false,
+        });
+      } catch {
+        await updateDoc(docRef, {
+          status: 'active',
+          updatedAt: serverTimestamp(),
+        });
+      }
+      let autoEmailDispatched = false;
+      try {
+        const welcomeRes = await fetch('/api/newsletter/welcome', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: normalized,
+            testflightUrl,
+          }),
+        });
+        if (welcomeRes.ok) {
+          const welcomeData = (await welcomeRes.json()) as { sent?: boolean };
+          autoEmailDispatched = welcomeData.sent === true;
+        }
+      } catch {
+        // Fallback cleanly if running on static host
+      }
+
+      setWelcomeEmailSent(autoEmailDispatched);
       setSubmittedEmail(normalized);
       setEmail('');
 
@@ -65,7 +119,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
       );
     } catch (err) {
       try {
-        handleFirestoreError(err, OperationType.CREATE, docPath);
+        handleFirestoreError(err, OperationType.WRITE, docPath);
       } catch {
         setError('Could not save your signup right now. Please try again shortly.');
       }
@@ -74,8 +128,39 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
     }
   };
 
+  const handleQuickUnsubscribe = async () => {
+    if (!submittedEmail) return;
+    const docId = emailToSubscriberDocId(submittedEmail);
+    const docRef = doc(db, 'newsletterSubscribers', docId);
+    const docPath = `newsletterSubscribers/${docId}`;
+    setSubmitting(true);
+    try {
+      await updateDoc(docRef, {
+        status: 'unsubscribed',
+        updatedAt: serverTimestamp(),
+      });
+      setUnsubscribed(true);
+      try {
+        window.localStorage.removeItem(NEWSLETTER_STORAGE_KEY);
+      } catch {
+        // Ignore
+      }
+      window.dispatchEvent(
+        new CustomEvent('musica:newsletter-unsubscribed', { detail: submittedEmail })
+      );
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.UPDATE, docPath);
+      } catch {
+        setError('Could not unsubscribe right now. Please try again.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleCopyLink = () => {
-    navigator.clipboard?.writeText(window.location.origin).catch(() => {});
+    navigator.clipboard?.writeText(testflightUrl).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -113,29 +198,65 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
               Sign up for Musica Download
             </h3>
             <p className="text-xs text-white/65">
-              iOS 18+ · Apple Music &amp; Last.fm ready
+              iOS 18+ · Apple TestFlight &amp; App Store Beta
             </p>
           </div>
         </div>
 
         <p className="text-sm text-white/80 leading-relaxed mb-6">
-          Get early App Store access for Musica in Cork, Ireland &amp; worldwide. Enter your email to receive your TestFlight &amp; App Store launch invite.
+          Get early App Store &amp; TestFlight access for Musica in Cork, Ireland &amp; worldwide.
+          Enter your email to unlock your instant TestFlight link and receive launch updates.
         </p>
 
         {submittedEmail ? (
-          <div className="rounded-2xl bg-emerald-500/15 border border-emerald-500/30 p-4 mb-5">
-            <div className="flex items-center gap-2 text-emerald-300 font-semibold text-sm mb-1">
+          <div className="rounded-2xl bg-emerald-500/15 border border-emerald-500/30 p-4 mb-5 space-y-3">
+            <div className="flex items-center gap-2 text-emerald-300 font-semibold text-sm">
               <CheckCircle2 className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
-              <span>You’re signed up ({submittedEmail})</span>
+              <span>
+                {unsubscribed
+                  ? `Unsubscribed (${submittedEmail})`
+                  : `TestFlight unlocked (${submittedEmail})`}
+              </span>
             </div>
             <p className="text-xs text-white/75 leading-relaxed">
-              You’re on the list for your iOS download link and the Musica newsletter. Need help? Reach out at support.musica@gmail.com.
+              {unsubscribed
+                ? 'You have been unsubscribed from future newsletter emails. You can still open TestFlight below.'
+                : welcomeEmailSent
+                ? 'We just emailed your TestFlight link, App Store launch alert confirmation, and newsletter welcome. You can also open TestFlight right now below.'
+                : 'Tap below to open Musica in Apple TestFlight on iOS 18+. You’ll also be notified when Musica launches on the App Store.'}
             </p>
+            <div className="pt-1 flex flex-wrap items-center gap-2">
+              <a
+                href={testflightUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] text-white text-xs font-semibold hover:opacity-95 transition whitespace-nowrap"
+              >
+                <span>Open Apple TestFlight</span>
+                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
+              {!unsubscribed && (
+                <button
+                  type="button"
+                  disabled={submitting}
+                  aria-busy={submitting}
+                  onClick={() => void handleQuickUnsubscribe()}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-white/15 bg-white/[0.06] text-[11px] font-medium text-white/75 hover:text-white transition cursor-pointer disabled:opacity-75 disabled:cursor-wait"
+                >
+                  {submitting ? (
+                    <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <UserMinus className="w-3 h-3" aria-hidden="true" />
+                  )}
+                  <span>{submitting ? 'Unsubscribing…' : 'Unsubscribe'}</span>
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-3 mb-5">
             <label htmlFor="download-email" className="block text-xs font-medium text-white/75">
-              Email for App Store release link
+              Email for TestFlight &amp; App Store release link
             </label>
             <div className="flex flex-col sm:flex-row gap-2.5">
               <input
@@ -155,9 +276,13 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] text-white text-xs sm:text-sm font-semibold hover:opacity-95 transition-opacity whitespace-nowrap cursor-pointer disabled:opacity-60"
+                aria-busy={submitting}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] text-white text-xs sm:text-sm font-semibold hover:opacity-95 transition-opacity whitespace-nowrap cursor-pointer disabled:opacity-75 disabled:cursor-wait"
               >
-                {submitting ? 'Signing up…' : 'Sign Up'}
+                {submitting && (
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                )}
+                <span>{submitting ? 'Signing up…' : 'Get TestFlight'}</span>
               </button>
             </div>
             {error && (
@@ -166,7 +291,19 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
               </p>
             )}
             <p className="text-[11px] text-white/50 leading-relaxed pl-1">
-              By signing up for the download, you’ll also be subscribed to the Musica newsletter for launch updates and new releases. Unsubscribe anytime.{' '}
+              By signing up for the download, you’ll unlock your TestFlight invite and be subscribed
+              to the Musica newsletter.{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onNavigate('/', { hash: 'newsletter' });
+                }}
+                className="text-white/70 hover:text-[#ffafd6] underline underline-offset-2 transition-colors cursor-pointer"
+              >
+                Unsubscribe anytime
+              </button>{' '}
+              ·{' '}
               <a
                 href="/privacy"
                 onClick={(e) => {
@@ -183,7 +320,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
         )}
 
         <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-3">
-          <span className="text-xs text-white/55">Share Musica with a friend</span>
+          <span className="text-xs text-white/55">Copy TestFlight link</span>
           <button
             type="button"
             onClick={handleCopyLink}

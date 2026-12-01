@@ -217,6 +217,48 @@
   animation: slowOrbit 42s linear infinite;
 }
 
+@keyframes newsletterEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes newsletterStateIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-newsletter-enter {
+  animation: newsletterEnter 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.anim-newsletter-delay-1 {
+  animation-delay: 80ms;
+}
+
+.anim-newsletter-delay-2 {
+  animation-delay: 160ms;
+}
+
+.anim-newsletter-delay-3 {
+  animation-delay: 240ms;
+}
+
+.anim-newsletter-state {
+  animation: newsletterStateIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-sun,
   .anim-cloud-1,
@@ -230,7 +272,12 @@
   .anim-ripple,
   .animate-pulse-subtle,
   .animated-gradient-line,
-  .anim-orbit-slow {
+  .anim-orbit-slow,
+  .anim-newsletter-enter,
+  .anim-newsletter-state {
     animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
+
