@@ -47,8 +47,7 @@ service cloud.firestore {
         && request.auth.token.email in [
           'rhyskavanagh56@gmail.com',
           'support.musica@gmail.com',
-          'musicaatwork@musica.irish',
-          'nr.musica.newsletter@gmail.com'
+          'musicaatwork@musica.irish'
         ];
     }
 
@@ -102,6 +101,43 @@ service cloud.firestore {
         && data.testflightUrl.matches('^https://[a-zA-Z0-9./?_=&%\\-]+$')
         && data.autoSendTestflight is bool
         && isValidId(data.updatedByUid)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdSettings(data) {
+      return data.keys().hasAll([
+          'enabled',
+          'clientId',
+          'slotHome',
+          'slotRoom',
+          'slotIntelligence',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'enabled',
+          'clientId',
+          'slotHome',
+          'slotRoom',
+          'slotIntelligence',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.enabled is bool
+        && data.clientId is string
+        && data.clientId.size() <= 32
+        && data.clientId.matches('^$|^ca-pub-[0-9]{10,20}$')
+        && data.slotHome is string
+        && data.slotHome.size() <= 20
+        && data.slotHome.matches('^$|^[0-9]{6,16}$')
+        && data.slotRoom is string
+        && data.slotRoom.size() <= 20
+        && data.slotRoom.matches('^$|^[0-9]{6,16}$')
+        && data.slotIntelligence is string
+        && data.slotIntelligence.size() <= 20
+        && data.slotIntelligence.matches('^$|^[0-9]{6,16}$')
+        && isValidId(data.updatedByUid)
+        && data.updatedByUid == request.auth.uid
         && data.updatedAt is timestamp;
     }
 
@@ -404,6 +440,40 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'testflightUrl',
           'autoSendTestflight',
+          'updatedByUid',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && settingId == 'public' && isAdmin();
+    }
+
+    // =========================================================================
+    // Collection: /adSettings/{settingId}
+    // =========================================================================
+    match /adSettings/{settingId} {
+      // Only the non-PII 'public' monetization config doc is publicly readable by ID
+      allow get: if settingId == 'public' || (isVerifiedUser() && isValidId(settingId) && isAdmin());
+      allow list: if isVerifiedUser() && isAdmin();
+
+      allow create: if isVerifiedUser()
+        && settingId == 'public'
+        && isValidAdSettings(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && settingId == 'public'
+        && isValidAdSettings(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'enabled',
+          'clientId',
+          'slotHome',
+          'slotRoom',
+          'slotIntelligence',
           'updatedByUid',
           'updatedAt'
         ]);

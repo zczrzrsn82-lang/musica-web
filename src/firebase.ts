@@ -18,12 +18,11 @@ export const SCOPES = ['https://www.googleapis.com/auth/gmail.send'] as const;
 export const OWNER_ADMIN_EMAIL = 'rhyskavanagh56@gmail.com';
 export const SUPPORT_ADMIN_EMAIL = 'support.musica@gmail.com';
 export const WORK_ADMIN_EMAIL = 'musicaatwork@musica.irish';
-export const NEWSLETTER_SENDER_EMAIL = 'nr.musica.newsletter@gmail.com';
+export const NEWSLETTER_SENDER_EMAIL = SUPPORT_ADMIN_EMAIL;
 export const BOOTSTRAPPED_ADMIN_EMAILS = [
   OWNER_ADMIN_EMAIL,
   SUPPORT_ADMIN_EMAIL,
   WORK_ADMIN_EMAIL,
-  NEWSLETTER_SENDER_EMAIL,
 ] as const;
 
 export const ALLOWED_GMAIL_SENDER_EMAILS = [

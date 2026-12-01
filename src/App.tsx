@@ -4,6 +4,8 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { CheckCircle2, X } from 'lucide-react';
+import { AdConsentBanner } from './components/AdConsentBanner';
 import { DownloadModal } from './components/DownloadModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { SiteFooter } from './components/SiteFooter';
@@ -17,6 +19,7 @@ import { MusicaRoomPage } from './pages/MusicaRoomPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { TermsOfUsePage } from './pages/TermsOfUsePage';
 import { NavigateOptions, RoutePath } from './types/navigation';
+import { loadAdSenseConfigFromFirestore } from './utils/adSense';
 
 function normalizePath(pathname: string): RoutePath {
   const clean = (pathname.replace(/\/+$/, '') || '/').toLowerCase();
@@ -45,6 +48,7 @@ function AppContent() {
     normalizePath(window.location.pathname)
   );
   const [downloadOpen, setDownloadOpen] = useState(false);
+  const [unsubToastEmail, setUnsubToastEmail] = useState<string | null>(null);
 
   const scrollToHash = useCallback((hash?: string, instantTop = false) => {
     if (!hash) {
@@ -91,10 +95,27 @@ function AppContent() {
 
   useEffect(() => {
     document.title = PAGE_TITLES[currentRoute];
-    if (!window.location.hash) {
+    if (window.location.hash) {
+      scrollToHash(window.location.hash);
+    } else {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     }
-  }, [currentRoute]);
+  }, [currentRoute, scrollToHash]);
+
+  useEffect(() => {
+    const onUnsubscribed = (event: Event) => {
+      const custom = event as CustomEvent<string>;
+      if (typeof custom.detail === 'string' && custom.detail) {
+        setUnsubToastEmail(custom.detail);
+      }
+    };
+    window.addEventListener('musica:newsletter-unsubscribed', onUnsubscribed);
+    return () => window.removeEventListener('musica:newsletter-unsubscribed', onUnsubscribed);
+  }, []);
+
+  useEffect(() => {
+    void loadAdSenseConfigFromFirestore();
+  }, []);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -119,6 +140,31 @@ function AppContent() {
         onOpenDownload={() => setDownloadOpen(true)}
       />
 
+      {unsubToastEmail && (
+        <div
+          role="status"
+          className="relative z-40 border-b border-white/10 bg-[#220618]/95 backdrop-blur-md"
+        >
+          <div className="max-w-6xl mx-auto px-6 lg:px-8 py-3 flex items-center justify-between gap-4 text-xs sm:text-sm">
+            <div className="flex items-center gap-2.5 text-white/90">
+              <CheckCircle2 className="w-4 h-4 text-[#ffafd6] shrink-0" aria-hidden="true" />
+              <span>
+                <strong className="text-white">{unsubToastEmail}</strong> has been unsubscribed from
+                the Musica newsletter.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setUnsubToastEmail(null)}
+              aria-label="Dismiss unsubscribe confirmation"
+              className="p-1 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="flex-1 relative z-10">
         {currentRoute === '/' && (
           <HomePage onNavigate={navigate} onOpenDownload={() => setDownloadOpen(true)} />
@@ -141,6 +187,7 @@ function AppContent() {
         onClose={() => setDownloadOpen(false)}
         onNavigate={navigate}
       />
+      <AdConsentBanner currentRoute={currentRoute} onNavigate={navigate} />
     </div>
   );
 }

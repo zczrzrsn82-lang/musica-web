@@ -125,8 +125,10 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onNavigate
         });
       }
 
+      setMode('unsubscribe');
       setUnsubscribedEmail(normalized);
       setSubscribedEmail(null);
+      setWelcomeEmailSent(false);
       setEmail('');
       try {
         window.localStorage.removeItem(STORAGE_KEY);
@@ -153,11 +155,19 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onNavigate
       const params = new URLSearchParams(window.location.search);
       const wantsUnsubscribe = params.get('unsubscribe');
       const queryEmail = params.get('email');
-      if (wantsUnsubscribe === '1' || wantsUnsubscribe === 'true') {
+      const isUnsubscribePath =
+        window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/unsubscribe';
+
+      if (wantsUnsubscribe === '1' || wantsUnsubscribe === 'true' || isUnsubscribePath) {
         setMode('unsubscribe');
+        window.setTimeout(() => {
+          sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 120);
+
         if (queryEmail && !validateEmail(queryEmail)) {
-          setEmail(queryEmail.trim().toLowerCase());
-          void performUnsubscribe(queryEmail);
+          const cleanQueryEmail = queryEmail.trim().toLowerCase();
+          setEmail(cleanQueryEmail);
+          void performUnsubscribe(cleanQueryEmail);
         }
       }
     } catch {
@@ -179,6 +189,7 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onNavigate
       if (typeof custom.detail === 'string' && custom.detail) {
         setSubscribedEmail(null);
         setUnsubscribedEmail(custom.detail);
+        setMode('unsubscribe');
       }
     };
     window.addEventListener('musica:newsletter-subscribed', onSubscribed);

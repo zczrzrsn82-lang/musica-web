@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express, { Request, Response } from 'express';
+import fs from 'fs';
 import http from 'http';
 import nodemailer, { type Transporter } from 'nodemailer';
 import path from 'path';
@@ -20,7 +21,7 @@ const EMAIL_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const SAFE_APPLE_TESTFLIGHT_PATTERN =
   /^https:\/\/(testflight\.apple\.com|apps\.apple\.com)\/[a-zA-Z0-9./?_=&%-]+$/;
 const SAFE_ORIGIN_HOST_PATTERN =
-  /^(localhost|127\.0\.0\.1|([a-z0-9-]+\.)*musica\.irish|[a-z0-9-]+\.run\.app|[a-z0-9-]+\.workers\.dev)(:\d+)?$/i;
+  /^(localhost|127\.0\.0\.1|([a-z0-9-]+\.)*musica\.irish|([a-z0-9-]+\.)+run\.app|([a-z0-9-]+\.)+workers\.dev)(:\d+)?$/i;
 
 const EMAIL_COOLDOWN_MS = 10 * 60 * 1000; // 1 welcome email per address per 10 min
 const IP_WINDOW_MS = 15 * 60 * 1000; // 15 min window per IP
@@ -28,6 +29,81 @@ const IP_MAX_REQUESTS = 10;
 
 const recentEmailSends = new Map<string, number>();
 const ipRequestTimestamps = new Map<string, number[]>();
+
+const ADSENSE_CLIENT_PATTERN = /^ca-pub-\d{10,20}$/;
+const ADS_CONFIG_CACHE_TTL_MS = 30 * 1000;
+
+interface FirebaseAppletConfig {
+  projectId?: string;
+  firestoreDatabaseId?: string;
+}
+
+let firebaseProjectId = '';
+let firebaseDatabaseId = '(default)';
+try {
+  const rawConfig = fs.readFileSync(path.resolve(__dirname, 'firebase-applet-config.json'), 'utf8');
+  const parsed = JSON.parse(rawConfig) as FirebaseAppletConfig;
+  if (typeof parsed.projectId === 'string' && /^[a-z0-9-]+$/i.test(parsed.projectId)) {
+    firebaseProjectId = parsed.projectId;
+  }
+  if (
+    typeof parsed.firestoreDatabaseId === 'string' &&
+    /^[a-z0-9()-]+$/i.test(parsed.firestoreDatabaseId)
+  ) {
+    firebaseDatabaseId = parsed.firestoreDatabaseId;
+  }
+} catch {
+  // Fallback to env-only AdSense config if firebase-applet-config.json is unavailable
+}
+
+let cachedAdClientId: string | null = null;
+let cachedAdClientCheckedAt = 0;
+
+async function getActiveAdSenseClientId(forceRefresh = false): Promise<string | null> {
+  const now = Date.now();
+  if (!forceRefresh && now - cachedAdClientCheckedAt < ADS_CONFIG_CACHE_TTL_MS) {
+    return cachedAdClientId;
+  }
+
+  let resolved: string | null = null;
+  const envClient = (process.env.VITE_ADSENSE_CLIENT_ID || '').trim();
+  if (ADSENSE_CLIENT_PATTERN.test(envClient)) {
+    resolved = envClient;
+  }
+
+  if (firebaseProjectId) {
+    try {
+      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+        firebaseProjectId
+      )}/databases/${encodeURIComponent(firebaseDatabaseId)}/documents/adSettings/public`;
+      const response = await fetch(firestoreUrl, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(3000),
+      });
+      if (response.ok) {
+        const data = (await response.json()) as {
+          fields?: {
+            enabled?: { booleanValue?: boolean };
+            clientId?: { stringValue?: string };
+          };
+        };
+        const enabled = data.fields?.enabled?.booleanValue;
+        const docClient = (data.fields?.clientId?.stringValue || '').trim();
+        if (enabled === false) {
+          resolved = null;
+        } else if (ADSENSE_CLIENT_PATTERN.test(docClient)) {
+          resolved = docClient;
+        }
+      }
+    } catch {
+      // Keep env fallback cleanly if Firestore REST fetch times out
+    }
+  }
+
+  cachedAdClientId = resolved;
+  cachedAdClientCheckedAt = now;
+  return resolved;
+}
 
 let cachedTransporter: Transporter | null = null;
 let cachedTransporterKey = '';
@@ -94,10 +170,13 @@ function resolveSafeTestflightUrl(candidate: unknown): string {
 }
 
 function resolveSafeSiteOrigin(req: Request): string {
-  const originHeader = req.get('origin');
-  if (originHeader) {
+  const candidates = [req.get('origin'), req.get('referer')].filter(
+    (v): v is string => typeof v === 'string' && v.trim().length > 0
+  );
+
+  for (const raw of candidates) {
     try {
-      const parsed = new URL(originHeader);
+      const parsed = new URL(raw);
       if (
         (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
         SAFE_ORIGIN_HOST_PATTERN.test(parsed.host)
@@ -105,9 +184,24 @@ function resolveSafeSiteOrigin(req: Request): string {
         return `${parsed.protocol}//${parsed.host}`;
       }
     } catch {
-      // Fall through to default
+      // Try next candidate
     }
   }
+
+  const forwardedHost = (req.get('x-forwarded-host') || req.get('host') || '')
+    .split(',')[0]
+    ?.trim();
+  if (forwardedHost && SAFE_ORIGIN_HOST_PATTERN.test(forwardedHost)) {
+    const proto =
+      req.get('x-forwarded-proto')?.split(',')[0]?.trim() ||
+      (forwardedHost.startsWith('localhost') || forwardedHost.startsWith('127.0.0.1')
+        ? 'http'
+        : 'https');
+    if (proto === 'http' || proto === 'https') {
+      return `${proto}://${forwardedHost}`;
+    }
+  }
+
   return 'https://musica.irish';
 }
 
@@ -227,6 +321,27 @@ async function startServer(): Promise<void> {
     }
   });
 
+  app.get('/ads.txt', async (_req: Request, res: Response) => {
+    const clientId = await getActiveAdSenseClientId();
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    if (clientId && ADSENSE_CLIENT_PATTERN.test(clientId)) {
+      const pubId = clientId.replace(/^ca-/i, '');
+      res.status(200).send(`google.com, ${pubId}, DIRECT, f08c47fec0942fa0\n`);
+      return;
+    }
+    res
+      .status(200)
+      .send(
+        '# Musica Google AdSense ads.txt\n# Paste your Google AdSense Publisher ID in /hotstuff -> Ads & Revenue to activate automatically.\n'
+      );
+  });
+
+  app.post('/api/ads/refresh', (_req: Request, res: Response) => {
+    cachedAdClientCheckedAt = 0;
+    res.status(200).json({ ok: true });
+  });
+
   const httpServer = http.createServer(app);
 
   if (!IS_PROD) {
@@ -244,9 +359,27 @@ async function startServer(): Promise<void> {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req: Request, res: Response) => {
-      res.sendFile(path.resolve(distDir, 'index.html'));
+    const distIndexPath = path.resolve(distDir, 'index.html');
+    const baseIndexHtml = fs.existsSync(distIndexPath)
+      ? fs.readFileSync(distIndexPath, 'utf8')
+      : null;
+
+    app.use(express.static(distDir, { index: false }));
+    app.get('*', async (_req: Request, res: Response) => {
+      if (!baseIndexHtml) {
+        res.sendFile(distIndexPath);
+        return;
+      }
+      const clientId = await getActiveAdSenseClientId();
+      const html =
+        clientId && ADSENSE_CLIENT_PATTERN.test(clientId)
+          ? baseIndexHtml.replace(
+              '</head>',
+              `    <meta name="google-adsense-account" content="${clientId}" />\n  </head>`
+            )
+          : baseIndexHtml;
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.status(200).send(html);
     });
   }
 

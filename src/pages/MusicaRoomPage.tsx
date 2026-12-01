@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { collection, onSnapshot, query, Timestamp, where } from 'firebase/firestore';
+import { AdSenseBanner } from '../components/AdSenseBanner';
 import { ASSETS } from '../constants/assets';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { NavigateFn } from '../types/navigation';
@@ -494,6 +495,8 @@ export const MusicaRoomPage: React.FC<MusicaRoomPageProps> = ({
             </section>
           </>
         )}
+
+        <AdSenseBanner placement="room" className="!px-0 mt-12" />
 
         {/* Bottom Footer Callout */}
         <div className="mt-16 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-white/55">

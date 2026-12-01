@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, ChevronDown, Music } from 'lucide-react';
+import { AdSenseBanner } from '../components/AdSenseBanner';
 import { ASSETS } from '../constants/assets';
 import { NavigateFn } from '../types/navigation';
 
@@ -949,6 +950,8 @@ export const IntelligencePage: React.FC<IntelligencePageProps> = ({ onNavigate }
               })}
             </div>
           </div>
+
+          <AdSenseBanner placement="intelligence" className="!px-0 my-10" />
 
           {/* Closing Statement & Action */}
           <div className="pt-8 text-center max-w-3xl mx-auto space-y-6">

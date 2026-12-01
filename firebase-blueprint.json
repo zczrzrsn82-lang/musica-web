@@ -70,6 +70,66 @@
       },
       "required": ["testflightUrl", "autoSendTestflight", "updatedByUid", "updatedAt"]
     },
+    "AdSettings": {
+      "title": "Public AdSense Monetization Settings",
+      "description": "Publicly readable non-PII Google AdSense publisher ID and optional ad unit slot IDs managed by Musica admins.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether Google AdSense ads are enabled on public pages."
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32,
+          "pattern": "^$|^ca-pub-[0-9]{10,20}$",
+          "description": "Google AdSense publisher ID (ca-pub-...) or empty string when unconfigured."
+        },
+        "slotHome": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "pattern": "^$|^[0-9]{6,16}$",
+          "description": "Optional AdSense display unit slot ID for the Home page."
+        },
+        "slotRoom": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "pattern": "^$|^[0-9]{6,16}$",
+          "description": "Optional AdSense display unit slot ID for Musica Room."
+        },
+        "slotIntelligence": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "pattern": "^$|^[0-9]{6,16}$",
+          "description": "Optional AdSense display unit slot ID for Musica Intelligence."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the admin who updated the ad settings."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when ad settings were last updated."
+        }
+      },
+      "required": [
+        "enabled",
+        "clientId",
+        "slotHome",
+        "slotRoom",
+        "slotIntelligence",
+        "updatedByUid",
+        "updatedAt"
+      ]
+    },
     "Campaign": {
       "title": "Newsletter Campaign",
       "description": "A newsletter draft or logged campaign composed by a Musica admin.",
@@ -298,6 +358,10 @@
     "/appSettings/{settingId}": {
       "schema": { "$ref": "#/entities/AppSettings" },
       "description": "Collection storing public release settings (testflightUrl and autoSendTestflight). Public get on document 'public' only; writes restricted strictly to verified admins."
+    },
+    "/adSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdSettings" },
+      "description": "Collection storing public non-PII Google AdSense monetization config. Public get on document 'public' only; writes restricted strictly to verified admins."
     }
   }
 }

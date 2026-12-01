@@ -1,5 +1,6 @@
 import React from 'react';
 import { ASSETS } from '../constants/assets';
+import { AdSenseBanner } from '../components/AdSenseBanner';
 import { DeviceImageCard } from '../components/DeviceImageCard';
 import { LiveAtmosphereSection } from '../components/LiveAtmosphereSection';
 import { NewsletterSection } from '../components/NewsletterSection';
@@ -395,6 +396,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
             </div>
           </div>
         </section>
+
+        <AdSenseBanner placement="home" />
 
         {/* FINAL CALL TO ACTION */}
         <section

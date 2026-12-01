@@ -1,0 +1,4 @@
+# Google AdSense / AdMob authorized digital sellers file (/ads.txt)
+# Replace pub-0000000000000000 with your real Google Publisher ID from AdSense/AdMob
+# Example:
+# google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0

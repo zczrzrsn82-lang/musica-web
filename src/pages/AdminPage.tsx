@@ -16,6 +16,7 @@ import {
   ArrowUpRight,
   Check,
   CheckCircle2,
+  Coins,
   Copy,
   Download,
   ExternalLink,
@@ -65,6 +66,12 @@ import {
 import { NavigateFn } from '../types/navigation';
 import { normalizeEmail, validateEmail } from '../utils/emailValidation';
 import {
+  applyRuntimeAdConfig,
+  formatAdsTxtLine,
+  parseAdSenseClientId,
+  parseAdSenseSlotId,
+} from '../utils/adSense';
+import {
   sendNewsletterViaGmail,
   sendTestflightWelcomeViaGmail,
 } from '../utils/gmailSender';
@@ -79,6 +86,7 @@ interface Subscriber {
   status: 'active' | 'unsubscribed';
   source: 'newsletter-form' | 'admin-added';
   subscribedAt: string;
+  updatedAt: string;
   testflightSent: boolean;
 }
 
@@ -136,7 +144,7 @@ const ROOM_DESTINATIONS: Array<{
   { id: 'intelligence', label: 'Musica Intelligence', targetPath: '/intelligence', targetHash: '', targetLabel: 'Explore Musica Intelligence' },
 ];
 
-type AdminTab = 'subscribers' | 'compose' | 'history' | 'musica-room';
+type AdminTab = 'subscribers' | 'compose' | 'history' | 'musica-room' | 'ads';
 type StatusFilter = 'all' | 'active' | 'unsubscribed';
 
 function escapeCsvCell(value: string): string {
@@ -296,6 +304,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [savingPost, setSavingPost] = useState(false);
   const [pendingDeletePostId, setPendingDeletePostId] = useState<string | null>(null);
 
+  // Google AdSense monetization settings state
+  const [adsEnabled, setAdsEnabled] = useState(true);
+  const [adClientInput, setAdClientInput] = useState('');
+  const [adSlotHomeInput, setAdSlotHomeInput] = useState('');
+  const [adSlotRoomInput, setAdSlotRoomInput] = useState('');
+  const [adSlotIntelInput, setAdSlotIntelInput] = useState('');
+  const [savingAds, setSavingAds] = useState(false);
+  const [adsError, setAdsError] = useState<string | null>(null);
+  const [copiedAdsTxt, setCopiedAdsTxt] = useState(false);
+
   if (fatalError) {
     throw fatalError;
   }
@@ -333,7 +351,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     const unsubscribeSubscribers = onSnapshot(
       subscribersQuery,
       (snapshot) => {
-        const items: Subscriber[] = snapshot.docs.map((docSnap) => {
+        const rawItems: Subscriber[] = snapshot.docs.map((docSnap) => {
           const d = docSnap.data();
           return {
             id: docSnap.id,
@@ -341,10 +359,60 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
             status: d.status === 'unsubscribed' ? 'unsubscribed' : 'active',
             source: d.source === 'admin-added' ? 'admin-added' : 'newsletter-form',
             subscribedAt: timestampToIso(d.subscribedAt),
+            updatedAt: timestampToIso(d.updatedAt ?? d.subscribedAt),
             testflightSent: d.testflightSent === true,
           };
         });
-        setSubscribers(items);
+
+        // Deduplicate by normalized email so legacy random-UUID docs never override
+        // a newer self-service unsubscribe recorded under the deterministic doc ID.
+        const byEmail = new Map<string, Subscriber[]>();
+        for (const item of rawItems) {
+          const key = item.email.trim().toLowerCase() || item.id;
+          const group = byEmail.get(key) ?? [];
+          group.push(item);
+          byEmail.set(key, group);
+        }
+
+        const deduped: Subscriber[] = [];
+        const staleLegacyIdsToUnsubscribe: string[] = [];
+
+        for (const group of byEmail.values()) {
+          group.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+          const latest = group[0];
+          const deterministicId = emailToSubscriberDocId(latest.email);
+          const deterministicDoc = group.find((g) => g.id === deterministicId);
+          const primary =
+            deterministicDoc &&
+            Date.parse(deterministicDoc.updatedAt) >= Date.parse(latest.updatedAt) - 1000
+              ? deterministicDoc
+              : latest;
+
+          deduped.push({
+            ...primary,
+            testflightSent: group.some((g) => g.testflightSent),
+          });
+
+          if (primary.status === 'unsubscribed') {
+            for (const docItem of group) {
+              if (docItem.id !== primary.id && docItem.status === 'active') {
+                staleLegacyIdsToUnsubscribe.push(docItem.id);
+              }
+            }
+          }
+        }
+
+        deduped.sort((a, b) => Date.parse(b.subscribedAt) - Date.parse(a.subscribedAt));
+        setSubscribers(deduped);
+
+        // Quietly mark any stale duplicate legacy docs as unsubscribed in Firestore
+        for (const legacyId of staleLegacyIdsToUnsubscribe) {
+          void updateDoc(doc(db, 'newsletterSubscribers', legacyId), {
+            status: 'unsubscribed',
+            updatedAt: serverTimestamp(),
+          }).catch(() => {});
+        }
+
         subscribersLoaded = true;
         markLoaded();
       },
@@ -376,6 +444,39 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
           handleFirestoreError(err, OperationType.GET, 'appSettings/public');
         } catch {
           // Keep default TestFlight URL
+        }
+      }
+    );
+
+    const unsubscribeAdSettings = onSnapshot(
+      doc(db, 'adSettings', 'public'),
+      (docSnap) => {
+        if (docSnap.exists()) {
+          const d = docSnap.data();
+          const nextEnabled = typeof d.enabled === 'boolean' ? d.enabled : true;
+          const nextClient = typeof d.clientId === 'string' ? d.clientId : '';
+          const nextHome = typeof d.slotHome === 'string' ? d.slotHome : '';
+          const nextRoom = typeof d.slotRoom === 'string' ? d.slotRoom : '';
+          const nextIntel = typeof d.slotIntelligence === 'string' ? d.slotIntelligence : '';
+          setAdsEnabled(nextEnabled);
+          setAdClientInput(nextClient);
+          setAdSlotHomeInput(nextHome);
+          setAdSlotRoomInput(nextRoom);
+          setAdSlotIntelInput(nextIntel);
+          applyRuntimeAdConfig({
+            enabled: nextEnabled,
+            clientId: nextClient,
+            slotHome: nextHome,
+            slotRoom: nextRoom,
+            slotIntelligence: nextIntel,
+          });
+        }
+      },
+      (err) => {
+        try {
+          handleFirestoreError(err, OperationType.GET, 'adSettings/public');
+        } catch {
+          // Keep default empty AdSense config
         }
       }
     );
@@ -471,6 +572,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     return () => {
       unsubscribeSubscribers();
       unsubscribeSettings();
+      unsubscribeAdSettings();
       unsubscribeCampaigns();
       unsubscribeRoomPosts();
     };
@@ -515,7 +617,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     };
   }, [authReady, user, isAdmin]);
 
-  // Auto-dispatch TestFlight welcome emails via Gmail when nr.musica.newsletter@gmail.com is connected
+  // Auto-dispatch TestFlight welcome emails via Gmail when support.musica@gmail.com is connected
   // (Skipped automatically when 24/7 server SMTP auto-sender is active to prevent duplicate emails)
   useEffect(() => {
     if (
@@ -786,6 +888,90 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       }
     } finally {
       setSavingSettings(false);
+    }
+  };
+
+  const handleSaveAdSettings = async (overrideEnabled?: boolean) => {
+    if (!user || !isAdmin) return;
+    setAdsError(null);
+
+    const trimmedClient = adClientInput.trim();
+    const parsedClient = trimmedClient ? parseAdSenseClientId(trimmedClient) : '';
+    if (trimmedClient && !parsedClient) {
+      setAdsError(
+        'Could not find a Google AdSense Publisher ID. Paste your ca-pub-... ID or the full AdSense code snippet.'
+      );
+      return;
+    }
+
+    const trimmedHome = adSlotHomeInput.trim();
+    const parsedHome = trimmedHome ? parseAdSenseSlotId(trimmedHome) : '';
+    if (trimmedHome && !parsedHome) {
+      setAdsError('Home Page Slot ID must be a 6–16 digit AdSense slot number (or paste the <ins> snippet).');
+      return;
+    }
+
+    const trimmedRoom = adSlotRoomInput.trim();
+    const parsedRoom = trimmedRoom ? parseAdSenseSlotId(trimmedRoom) : '';
+    if (trimmedRoom && !parsedRoom) {
+      setAdsError('Musica Room Slot ID must be a 6–16 digit AdSense slot number (or paste the <ins> snippet).');
+      return;
+    }
+
+    const trimmedIntel = adSlotIntelInput.trim();
+    const parsedIntel = trimmedIntel ? parseAdSenseSlotId(trimmedIntel) : '';
+    if (trimmedIntel && !parsedIntel) {
+      setAdsError('Musica Intelligence Slot ID must be a 6–16 digit AdSense slot number (or paste the <ins> snippet).');
+      return;
+    }
+
+    const nextEnabled = overrideEnabled ?? adsEnabled;
+    const finalClient = parsedClient || '';
+    const finalHome = parsedHome || '';
+    const finalRoom = parsedRoom || '';
+    const finalIntel = parsedIntel || '';
+
+    setSavingAds(true);
+    const docPath = 'adSettings/public';
+    try {
+      await setDoc(doc(db, 'adSettings', 'public'), {
+        enabled: nextEnabled,
+        clientId: finalClient,
+        slotHome: finalHome,
+        slotRoom: finalRoom,
+        slotIntelligence: finalIntel,
+        updatedByUid: user.uid,
+        updatedAt: serverTimestamp(),
+      });
+      setAdsEnabled(nextEnabled);
+      setAdClientInput(finalClient);
+      setAdSlotHomeInput(finalHome);
+      setAdSlotRoomInput(finalRoom);
+      setAdSlotIntelInput(finalIntel);
+      applyRuntimeAdConfig({
+        enabled: nextEnabled,
+        clientId: finalClient,
+        slotHome: finalHome,
+        slotRoom: finalRoom,
+        slotIntelligence: finalIntel,
+      });
+      void fetch('/api/ads/refresh', { method: 'POST' }).catch(() => {});
+      showToast(
+        'success',
+        finalClient
+          ? nextEnabled
+            ? `Saved Google AdSense (${finalClient}). Your site verification tag and /ads.txt are live.`
+            : 'Saved AdSense ID with ads currently paused.'
+          : 'Cleared AdSense settings.'
+      );
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.WRITE, docPath);
+      } catch {
+        setAdsError('Could not save AdSense settings right now. Please try again.');
+      }
+    } finally {
+      setSavingAds(false);
     }
   };
 
@@ -1588,6 +1774,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
               <Newspaper className="w-4 h-4" aria-hidden="true" />
               Musica Room ({roomPosts.length})
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'ads'}
+              onClick={() => setActiveTab('ads')}
+              className={`min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'ads'
+                  ? 'bg-[#d2459a] text-white'
+                  : 'text-white/70 hover:text-white'
+              }`}
+            >
+              <Coins className="w-4 h-4" aria-hidden="true" />
+              Ads &amp; Revenue
+            </button>
           </div>
           {unsubscribedCount > 0 && activeTab === 'subscribers' && (
             <span className="text-xs text-white/45 tabular-nums">
@@ -2069,7 +2269,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                 </div>
               </div>
 
-              {/* Gmail Sender Connection Banner — nr.musica.newsletter@gmail.com only */}
+              {/* Gmail Sender Connection Banner — support.musica@gmail.com only */}
               {(!isAllowedGmailSender || !gmailAccessToken) && (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-white/12 bg-white/[0.03] px-4 py-3">
                   <div className="space-y-0.5 text-xs">
@@ -2852,6 +3052,337 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                 </div>
               )}
             </div>
+          </section>
+        )}
+
+        {/* =====================================================================
+            TAB 5: ADS & REVENUE (GOOGLE ADSENSE EASY SETUP)
+           ===================================================================== */}
+        {activeTab === 'ads' && (
+          <section className="space-y-6">
+            {(() => {
+              const detectedClient = parseAdSenseClientId(adClientInput);
+              const adsActive = Boolean(detectedClient && adsEnabled);
+              const liveAdsTxtLine = detectedClient ? formatAdsTxtLine(detectedClient) : null;
+
+              return (
+                <>
+                  {/* Status & 3-Step Beginner Walkthrough */}
+                  <div className="rounded-2xl border border-[#d2459a]/30 bg-gradient-to-br from-[#23061a]/90 via-[#150410]/90 to-[#0d020a]/95 p-5 sm:p-6 space-y-5">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#ffafd6]">
+                          <Coins className="w-4 h-4" aria-hidden="true" />
+                          Website Monetization (Google AdSense)
+                        </div>
+                        <h2 className="text-lg sm:text-xl font-bold text-white">
+                          {adsActive
+                            ? 'Google AdSense is connected and live'
+                            : detectedClient
+                              ? 'AdSense Publisher ID saved (currently paused)'
+                              : 'Connect Google AdSense in 3 quick steps'}
+                        </h2>
+                        <p className="text-xs sm:text-sm text-white/65 max-w-2xl leading-relaxed">
+                          Google AdMob only works inside native iOS/Android apps. For this website,
+                          Musica uses <strong className="text-white/90">Google AdSense</strong>{' '}
+                          (linked to your same Google publisher account) with automatic EU/Ireland
+                          GDPR cookie consent and automatic <span className="font-mono text-white/85">/ads.txt</span>.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={savingAds}
+                          onClick={() => void handleSaveAdSettings(!adsEnabled)}
+                          className={`min-h-[38px] inline-flex items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                            adsEnabled
+                              ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200'
+                              : 'border-white/15 bg-white/[0.04] text-white/70 hover:text-white'
+                          }`}
+                        >
+                          <span
+                            className={`w-2 h-2 rounded-full ${
+                              adsEnabled ? 'bg-emerald-400' : 'bg-white/35'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          {adsEnabled ? 'Website Ads: ON' : 'Website Ads: PAUSED'}
+                        </button>
+                        <a
+                          href="https://www.google.com/adsense/start/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-white text-[#1f1f1f] px-4 py-1.5 text-xs font-semibold hover:bg-white/95 transition"
+                        >
+                          Open Google AdSense
+                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        </a>
+                      </div>
+                    </div>
+
+                    <ol className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                      <li className="rounded-xl border border-white/10 bg-black/25 p-4 space-y-1.5">
+                        <div className="font-semibold text-white flex items-center gap-2">
+                          <span className="w-5 h-5 rounded-full bg-[#d2459a]/25 text-[#ffafd6] inline-flex items-center justify-center text-[11px] font-bold">
+                            1
+                          </span>
+                          Sign up at Google AdSense
+                        </div>
+                        <p className="text-white/60 leading-relaxed">
+                          Click <strong className="text-white/85">Open Google AdSense</strong> above,
+                          sign in with your Google account, and enter your site URL (for example{' '}
+                          <span className="font-mono text-white/80">musica.irish</span>).
+                        </p>
+                      </li>
+                      <li className="rounded-xl border border-white/10 bg-black/25 p-4 space-y-1.5">
+                        <div className="font-semibold text-white flex items-center gap-2">
+                          <span className="w-5 h-5 rounded-full bg-[#d2459a]/25 text-[#ffafd6] inline-flex items-center justify-center text-[11px] font-bold">
+                            2
+                          </span>
+                          Copy &amp; paste the code below
+                        </div>
+                        <p className="text-white/60 leading-relaxed">
+                          Google will show you a code snippet or a{' '}
+                          <span className="font-mono text-white/80">ca-pub-...</span> ID. Paste the
+                          entire snippet straight into the box below and click{' '}
+                          <strong className="text-white/85">Save Ad Settings</strong>.
+                        </p>
+                      </li>
+                      <li className="rounded-xl border border-white/10 bg-black/25 p-4 space-y-1.5">
+                        <div className="font-semibold text-white flex items-center gap-2">
+                          <span className="w-5 h-5 rounded-full bg-[#d2459a]/25 text-[#ffafd6] inline-flex items-center justify-center text-[11px] font-bold">
+                            3
+                          </span>
+                          Turn on Auto Ads &amp; verify
+                        </div>
+                        <p className="text-white/60 leading-relaxed">
+                          In AdSense, click <strong className="text-white/85">Verify</strong>{' '}
+                          (Musica adds the verification tag and <span className="font-mono text-white/80">/ads.txt</span>{' '}
+                          automatically) and switch on <strong className="text-white/85">Auto Ads</strong>{' '}
+                          to start earning once approved.
+                        </p>
+                      </li>
+                    </ol>
+                  </div>
+
+                  {/* Publisher ID & Optional Banner Slots Form */}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6 space-y-5">
+                      <div className="space-y-2">
+                        <label
+                          htmlFor="admin-adsense-client"
+                          className="block text-sm font-semibold text-white"
+                        >
+                          Google AdSense Publisher ID (or paste full AdSense snippet)
+                        </label>
+                        <textarea
+                          id="admin-adsense-client"
+                          rows={3}
+                          value={adClientInput}
+                          onChange={(e) => {
+                            setAdClientInput(e.target.value);
+                            if (adsError) setAdsError(null);
+                          }}
+                          placeholder="Paste ca-pub-1234567890123456 OR paste the full <script> tag from Google AdSense..."
+                          className="w-full rounded-xl bg-black/35 border border-white/15 px-3.5 py-2.5 text-xs sm:text-sm font-mono text-white placeholder:text-white/35 focus:outline-none focus:border-[#d2459a] focus:ring-2 focus:ring-[#d2459a]/25"
+                        />
+                        {detectedClient ? (
+                          <p className="text-xs text-emerald-300 flex items-center gap-1.5">
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>
+                              Detected Publisher ID:{' '}
+                              <strong className="font-mono">{detectedClient}</strong>
+                            </span>
+                          </p>
+                        ) : (
+                          <p className="text-xs text-white/50">
+                            No code editing needed — Musica extracts your{' '}
+                            <span className="font-mono">ca-pub-...</span> ID automatically.
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="pt-4 border-t border-white/10 space-y-3">
+                        <div>
+                          <h3 className="text-sm font-semibold text-white">
+                            Optional Manual Banner Slots
+                          </h3>
+                          <p className="text-xs text-white/55 mt-0.5 leading-relaxed">
+                            Leave these blank if you use Google Auto Ads. If you create Display Ad
+                            units in AdSense, paste each unit&apos;s numeric slot ID (or its full{' '}
+                            <span className="font-mono">&lt;ins&gt;</span> snippet) below.
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div className="space-y-1.5">
+                            <label
+                              htmlFor="admin-slot-home"
+                              className="block text-xs font-medium text-white/75"
+                            >
+                              Home Page Slot
+                            </label>
+                            <input
+                              id="admin-slot-home"
+                              type="text"
+                              value={adSlotHomeInput}
+                              onChange={(e) => {
+                                setAdSlotHomeInput(e.target.value);
+                                if (adsError) setAdsError(null);
+                              }}
+                              placeholder="Optional (e.g. 1234567890)"
+                              className="w-full min-h-[40px] rounded-xl bg-black/35 border border-white/15 px-3 py-2 text-xs font-mono text-white placeholder:text-white/30 focus:outline-none focus:border-[#d2459a]"
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label
+                              htmlFor="admin-slot-room"
+                              className="block text-xs font-medium text-white/75"
+                            >
+                              Musica Room Slot
+                            </label>
+                            <input
+                              id="admin-slot-room"
+                              type="text"
+                              value={adSlotRoomInput}
+                              onChange={(e) => {
+                                setAdSlotRoomInput(e.target.value);
+                                if (adsError) setAdsError(null);
+                              }}
+                              placeholder="Optional (e.g. 2345678901)"
+                              className="w-full min-h-[40px] rounded-xl bg-black/35 border border-white/15 px-3 py-2 text-xs font-mono text-white placeholder:text-white/30 focus:outline-none focus:border-[#d2459a]"
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label
+                              htmlFor="admin-slot-intel"
+                              className="block text-xs font-medium text-white/75"
+                            >
+                              Intelligence Slot
+                            </label>
+                            <input
+                              id="admin-slot-intel"
+                              type="text"
+                              value={adSlotIntelInput}
+                              onChange={(e) => {
+                                setAdSlotIntelInput(e.target.value);
+                                if (adsError) setAdsError(null);
+                              }}
+                              placeholder="Optional (e.g. 3456789012)"
+                              className="w-full min-h-[40px] rounded-xl bg-black/35 border border-white/15 px-3 py-2 text-xs font-mono text-white placeholder:text-white/30 focus:outline-none focus:border-[#d2459a]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {adsError && (
+                        <p role="alert" className="text-xs text-rose-300 flex items-center gap-1.5">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>{adsError}</span>
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-3 pt-1">
+                        <button
+                          type="button"
+                          disabled={savingAds}
+                          onClick={() => void handleSaveAdSettings()}
+                          className="min-h-[42px] inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] px-5 py-2 text-xs sm:text-sm font-semibold text-white hover:opacity-95 shadow-lg shadow-[#d2459a]/25 transition cursor-pointer disabled:opacity-50"
+                        >
+                          <Save className="w-4 h-4" aria-hidden="true" />
+                          {savingAds ? 'Saving…' : 'Save Ad Settings'}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Automatic /ads.txt & Compliance Status Card */}
+                    <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6 space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-sm font-semibold text-white">
+                          Automatic <span className="font-mono text-[#ffafd6]">/ads.txt</span>
+                        </h3>
+                        <a
+                          href="/ads.txt"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-[#ffafd6] hover:text-white inline-flex items-center gap-1 transition-colors"
+                        >
+                          Open /ads.txt
+                          <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                        </a>
+                      </div>
+
+                      <p className="text-xs text-white/60 leading-relaxed">
+                        Once you save your Publisher ID, Musica automatically serves the exact{' '}
+                        <span className="font-mono text-white/80">/ads.txt</span> file Google
+                        requires — no file editing needed.
+                      </p>
+
+                      <div className="rounded-xl bg-black/40 border border-white/10 p-3 font-mono text-[11px] text-white/80 break-all">
+                        {liveAdsTxtLine ??
+                          '# Waiting for your Google AdSense Publisher ID (ca-pub-...)'}
+                      </div>
+
+                      {liveAdsTxtLine && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(liveAdsTxtLine);
+                              setCopiedAdsTxt(true);
+                              window.setTimeout(() => setCopiedAdsTxt(false), 2000);
+                            } catch {
+                              showToast('error', 'Clipboard access was blocked by the browser.');
+                            }
+                          }}
+                          className="min-h-[36px] inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-white/85 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                        >
+                          {copiedAdsTxt ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
+                              Copied ads.txt line
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                              Copy ads.txt line
+                            </>
+                          )}
+                        </button>
+                      )}
+
+                      <div className="pt-3 border-t border-white/10 space-y-2 text-xs text-white/60">
+                        <div className="flex items-start gap-2">
+                          <CheckCircle2
+                            className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            <strong className="text-white/85">EU / Ireland GDPR ready:</strong>{' '}
+                            AdSense scripts stay blocked until visitors click Accept Ads, and they
+                            can change it anytime via Ad Preferences in the footer.
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <CheckCircle2
+                            className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            <strong className="text-white/85">Zero-cookie verification:</strong>{' '}
+                            Google&apos;s site verification meta tag is added automatically so
+                            Google can approve your site right away.
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
           </section>
         )}
       </div>

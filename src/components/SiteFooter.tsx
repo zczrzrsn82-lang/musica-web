@@ -1,6 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ASSETS } from '../constants/assets';
 import { NavigateFn, RoutePath } from '../types/navigation';
+import {
+  isAdSenseConfigured,
+  openAdPreferencesModal,
+  subscribeAdConfig,
+} from '../utils/adSense';
 
 interface SiteFooterProps {
   currentRoute: RoutePath;
@@ -8,6 +13,14 @@ interface SiteFooterProps {
 }
 
 export const SiteFooter: React.FC<SiteFooterProps> = ({ currentRoute, onNavigate }) => {
+  const [adsConfigured, setAdsConfigured] = useState<boolean>(() => isAdSenseConfigured());
+
+  useEffect(() => {
+    const sync = () => setAdsConfigured(isAdSenseConfigured());
+    sync();
+    return subscribeAdConfig(sync);
+  }, []);
+
   return (
     <footer className="border-t border-white/10 py-16 text-sm text-white/60 bg-[#0a0106] relative z-10">
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
@@ -233,6 +246,17 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ currentRoute, onNavigate
                   Community Guidelines
                 </a>
               </li>
+              {adsConfigured && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={openAdPreferencesModal}
+                    className="hover:text-white transition-colors cursor-pointer text-left"
+                  >
+                    Ad Preferences
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
         </div>

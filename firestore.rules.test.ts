@@ -18,7 +18,6 @@ const BOOTSTRAPPED_ADMIN_EMAILS = [
   'rhyskavanagh56@gmail.com',
   'support.musica@gmail.com',
   'musicaatwork@musica.irish',
-  'nr.musica.newsletter@gmail.com',
 ];
 
 function isValidId(id: unknown): boolean {
