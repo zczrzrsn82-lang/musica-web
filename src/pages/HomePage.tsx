@@ -220,7 +220,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
                 <div className="mb-8">
                   <h3 className="text-2xl font-bold text-white mb-2">Groups</h3>
                   <p className="text-white/70 text-sm sm:text-base leading-relaxed">
-                    Create dedicated spaces for conversations, shared listening, community music queues and instant reactions.
+                    Create dedicated spaces for group conversations, shared listening, community music queues and instant reactions. There is no private chat in Musica—every conversation happens together in shared groups.
                   </p>
                 </div>
                 <div className="flex items-center justify-center pt-2">

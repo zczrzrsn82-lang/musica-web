@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Menu, X } from 'lucide-react';
 import { ASSETS } from '../constants/assets';
 import { NavigateFn, RoutePath } from '../types/navigation';
 
@@ -194,9 +195,11 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
             aria-label="Toggle navigation menu"
             className="xl:hidden w-10 h-10 rounded-full bg-white/[0.06] border border-white/10 flex items-center justify-center text-white cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[20px]">
-              {mobileMenuOpen ? 'close' : 'menu'}
-            </span>
+            {mobileMenuOpen ? (
+              <X className="w-5 h-5" aria-hidden="true" />
+            ) : (
+              <Menu className="w-5 h-5" aria-hidden="true" />
+            )}
           </button>
         </div>
       </div>

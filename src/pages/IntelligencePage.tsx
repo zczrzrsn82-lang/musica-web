@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ArrowRight, ChevronDown, Music } from 'lucide-react';
 import { ASSETS } from '../constants/assets';
 import { NavigateFn } from '../types/navigation';
 
@@ -40,7 +41,7 @@ interface ScenarioData {
 const SCENARIOS: Record<ScenarioKey, ScenarioData> = {
   joke: {
     tabLabel: 'A Joke',
-    channel: 'Direct Message · Connor',
+    channel: 'Group · Late Night Indie',
     contextTag: 'Mutual friends for 3 years',
     trackTitle: 'Starburster',
     trackArtist: 'Fontaines D.C.',
@@ -236,13 +237,13 @@ const FAQ_ITEMS: FaqItem[] = [
     id: 5,
     question: 'How does it protect younger listeners on Musica Junior?',
     answer:
-      'For listeners aged 13–15, Musica Junior enforces structural privacy by default: strangers cannot send unsolicited direct messages, live Sound Map location sharing is turned off, and verified guardian links keep discovery safe.',
+      'For listeners aged 13–15, Musica Junior enforces structural privacy by default: there is no private 1-to-1 chat anywhere on Musica, group access stays restricted to approved connections, live Sound Map location sharing is turned off, and verified guardian links keep discovery safe.',
   },
   {
     id: 6,
-    question: 'Are private chats stored or used to train ad models?',
+    question: 'Does Musica have private chat, and are group chats used to train ad models?',
     answer:
-      'No. Safety evaluation runs in transient memory and is immediately purged once completed. Musica never sells personal conversations or builds advertising profiles from what you listen to or say.',
+      'Musica has no private chat or 1-to-1 direct messages—all conversations happen in shared Groups. Safety evaluation runs in transient memory and is immediately purged once completed. Musica never sells conversations or builds advertising profiles from what you listen to or say.',
   },
 ];
 
@@ -513,9 +514,7 @@ export const IntelligencePage: React.FC<IntelligencePageProps> = ({ onNavigate }
                 {/* Track Session Strip (unboxed divider style, no nested clutter) */}
                 <div className="flex items-center justify-between gap-3 pb-5 mb-5 border-b border-white/10 text-xs">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="material-symbols-outlined text-[18px] text-[#ffafd6] shrink-0">
-                      music_note
-                    </span>
+                    <Music className="w-[18px] h-[18px] text-[#ffafd6] shrink-0" aria-hidden="true" />
                     <div className="min-w-0">
                       <span className="font-semibold text-white">{scenario.trackArtist}</span>
                       <span className="text-white/40 mx-1.5">—</span>
@@ -666,7 +665,7 @@ export const IntelligencePage: React.FC<IntelligencePageProps> = ({ onNavigate }
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] text-xs sm:text-sm font-medium text-white transition-colors cursor-pointer whitespace-nowrap shrink-0 self-start md:self-auto"
             >
               <span>Step {currentStep} of 4 · Next stage</span>
-              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             </button>
           </div>
 
@@ -779,9 +778,9 @@ export const IntelligencePage: React.FC<IntelligencePageProps> = ({ onNavigate }
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
                   <div className="space-y-1.5">
-                    <h3 className="text-base font-bold text-white">Closed friend circle</h3>
+                    <h3 className="text-base font-bold text-white">No private chat</h3>
                     <p className="text-sm text-white/65 leading-relaxed">
-                      Direct messages from strangers and unsolicited cold outreach are blocked automatically.
+                      Musica has no 1-to-1 private chat or direct messages—eliminating unsolicited stranger outreach by design.
                     </p>
                   </div>
                   <div className="space-y-1.5">
@@ -812,7 +811,7 @@ export const IntelligencePage: React.FC<IntelligencePageProps> = ({ onNavigate }
                   <div className="space-y-2 text-center py-2">
                     <p className="text-sm font-bold text-white">Closed-Circle Protection</p>
                     <p className="text-xs text-white/60 leading-relaxed">
-                      Verified mutuals only. Public Sound Map visibility and stranger requests turned off.
+                      Verified mutuals only. No private chat, and public Sound Map visibility is turned off.
                     </p>
                   </div>
 
@@ -826,8 +825,8 @@ export const IntelligencePage: React.FC<IntelligencePageProps> = ({ onNavigate }
                       <dd className="font-semibold text-white">Friends only</dd>
                     </div>
                     <div className="py-3 flex items-center justify-between">
-                      <dt className="text-white/60">Direct messages</dt>
-                      <dd className="font-semibold text-white">Verified mutuals</dd>
+                      <dt className="text-white/60">Private chat</dt>
+                      <dd className="font-semibold text-white">None (Groups only)</dd>
                     </div>
                   </dl>
                 </div>
@@ -898,9 +897,10 @@ export const IntelligencePage: React.FC<IntelligencePageProps> = ({ onNavigate }
                   </div>
                   <div className="mt-6 flex items-center gap-1.5 text-xs font-semibold text-[#ffafd6]">
                     <span>{card.cta}</span>
-                    <span className="material-symbols-outlined text-[15px] group-hover:translate-x-1 transition-transform">
-                      arrow_forward
-                    </span>
+                    <ArrowRight
+                      className="w-[15px] h-[15px] group-hover:translate-x-1 transition-transform shrink-0"
+                      aria-hidden="true"
+                    />
                   </div>
                 </a>
               ))}
@@ -932,13 +932,12 @@ export const IntelligencePage: React.FC<IntelligencePageProps> = ({ onNavigate }
                       <span className="text-base sm:text-lg font-semibold text-white group-hover:text-[#ffafd6] transition-colors">
                         {item.question}
                       </span>
-                      <span
-                        className={`material-symbols-outlined text-white/50 text-[20px] transition-transform duration-200 shrink-0 ${
+                      <ChevronDown
+                        className={`w-5 h-5 text-white/50 transition-transform duration-200 shrink-0 ${
                           isOpen ? 'rotate-180 text-[#ffafd6]' : ''
                         }`}
-                      >
-                        expand_more
-                      </span>
+                        aria-hidden="true"
+                      />
                     </button>
                     {isOpen && (
                       <div className="pb-6 text-sm sm:text-base text-white/70 leading-relaxed max-w-3xl">

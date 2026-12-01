@@ -63,7 +63,14 @@ service cloud.firestore {
     // =========================================================================
     function isValidSubscriber(data) {
       return data.keys().hasAll(['email', 'status', 'source', 'subscribedAt', 'updatedAt'])
-        && data.keys().hasOnly(['email', 'status', 'source', 'subscribedAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'email',
+          'status',
+          'source',
+          'subscribedAt',
+          'updatedAt',
+          'testflightSent'
+        ])
         && isValidEmail(data.email)
         && data.status is string
         && data.status.size() <= 20
@@ -72,6 +79,29 @@ service cloud.firestore {
         && data.source.size() <= 30
         && data.source in ['newsletter-form', 'admin-added']
         && data.subscribedAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('testflightSent' in data) || data.testflightSent is bool);
+    }
+
+    function isValidAppSettings(data) {
+      return data.keys().hasAll([
+          'testflightUrl',
+          'autoSendTestflight',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'testflightUrl',
+          'autoSendTestflight',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.testflightUrl is string
+        && data.testflightUrl.size() >= 8
+        && data.testflightUrl.size() <= 300
+        && data.testflightUrl.matches('^https://[a-zA-Z0-9./?_=&%\\-]+$')
+        && data.autoSendTestflight is bool
+        && isValidId(data.updatedByUid)
         && data.updatedAt is timestamp;
     }
 
@@ -215,23 +245,35 @@ service cloud.firestore {
         && incoming().subscribedAt == request.time
         && incoming().updatedAt == request.time
         && (
-          // Public opt-in from homepage form
-          (incoming().status == 'active' && incoming().source == 'newsletter-form')
+          // Public opt-in or immediate self-service unsubscribe record creation
+          (incoming().source == 'newsletter-form'
+            && (!('testflightSent' in incoming()) || incoming().testflightSent == false))
           ||
           // Admin manual add
           isAdmin()
         );
 
-      // Action-based update: only verified admins may toggle subscriber status
-      allow update: if isVerifiedUser()
-        && isValidId(subscriberId)
+      // Action-based update:
+      // 1) Self-service public status toggle (unsubscribe / resubscribe) by deterministic doc ID (PII remains unreadable)
+      // 2) Verified admin status or testflightSent update
+      allow update: if isValidId(subscriberId)
         && isValidSubscriber(incoming())
-        && isAdmin()
         && incoming().email == existing().email
         && incoming().source == existing().source
         && incoming().subscribedAt == existing().subscribedAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && incoming().status in ['active', 'unsubscribed']
+          )
+          ||
+          (
+            isVerifiedUser()
+            && isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'testflightSent'])
+          )
+        );
 
       allow delete: if isVerifiedUser() && isValidId(subscriberId) && isAdmin();
     }
@@ -336,6 +378,37 @@ service cloud.firestore {
         ]);
 
       allow delete: if isVerifiedUser() && isValidId(postId) && isAdmin();
+    }
+
+    // =========================================================================
+    // Collection: /appSettings/{settingId}
+    // =========================================================================
+    match /appSettings/{settingId} {
+      // Only the non-PII 'public' release config doc is publicly readable by ID
+      allow get: if settingId == 'public' || (isVerifiedUser() && isValidId(settingId) && isAdmin());
+      allow list: if isVerifiedUser() && isAdmin();
+
+      allow create: if isVerifiedUser()
+        && settingId == 'public'
+        && isValidAppSettings(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && settingId == 'public'
+        && isValidAppSettings(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'testflightUrl',
+          'autoSendTestflight',
+          'updatedByUid',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && settingId == 'public' && isAdmin();
     }
   }
 }

@@ -53,6 +53,36 @@ export const BLUEPRINT_MAX_POST_HIGHLIGHTS = 10;
 export const BLUEPRINT_MAX_POST_HIGHLIGHT_LEN = 240;
 export const BLUEPRINT_MAX_POST_LABEL_LEN = 80;
 export const BLUEPRINT_MAX_POST_HASH_LEN = 60;
+export const BLUEPRINT_MAX_TESTFLIGHT_URL_LEN = 300;
+export const BLUEPRINT_TESTFLIGHT_URL_PATTERN = /^https:\/\/[a-zA-Z0-9./?_=&%-]+$/;
+export const DEFAULT_TESTFLIGHT_URL =
+  'https://apps.apple.com/app/testflight/id899247664';
+
+/**
+ * Generates a deterministic, URL/Firestore-safe document ID (<= 128 chars, ^[a-zA-Z0-9_-]+$)
+ * from a normalized subscriber email so public users can self-service subscribe,
+ * resubscribe, or unsubscribe without querying or reading the subscriber collection.
+ */
+export function emailToSubscriberDocId(email: string): string {
+  const normalized = email.trim().toLowerCase();
+  const safeSlug = normalized
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 88);
+
+  // Two independent 32-bit FNV-1a style hashes for collision resistance
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < normalized.length; i += 1) {
+    const code = normalized.charCodeAt(i);
+    h1 ^= code;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= code + i;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  const hashPart = `${(h1 >>> 0).toString(36)}_${(h2 >>> 0).toString(36)}`;
+  return `sub_${safeSlug || 'member'}_${hashPart}`.slice(0, 120);
+}
 
 // In-memory only OAuth access token cache (never stored in localStorage/sessionStorage)
 let cachedGmailAccessToken: string | null = null;

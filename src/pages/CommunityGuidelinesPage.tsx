@@ -1,4 +1,5 @@
 import React from 'react';
+import { Ban, Heart, Mail } from 'lucide-react';
 import { LegalPageLayout } from '../components/LegalPageLayout';
 import { NavigateFn } from '../types/navigation';
 
@@ -56,7 +57,7 @@ export const CommunityGuidelinesPage: React.FC<CommunityGuidelinesPageProps> = (
                     <li className="flex items-start gap-3">
                       <span className="text-primary font-mono text-xs mt-1">·</span>
                       <span>
-                        <strong className="text-on-surface">Shared Communications:</strong> Direct messages, private listener channels, public community group feeds, and pinned comments.
+                        <strong className="text-on-surface">Shared Communications:</strong> Community group chats, shared listening feeds, and pinned comments. There is no private 1-to-1 chat or direct messaging in Musica.
                       </span>
                     </li>
                     <li className="flex items-start gap-3">
@@ -104,27 +105,19 @@ export const CommunityGuidelinesPage: React.FC<CommunityGuidelinesPageProps> = (
                   <div className="p-5 rounded-xl bg-surface-container-low space-y-3 border border-white/[0.04]">
                     <ul className="space-y-2.5 text-sm sm:text-base">
                       <li className="flex items-start gap-3">
-                        <span className="material-symbols-outlined text-primary text-[18px] mt-0.5 flex-shrink-0">
-                          block
-                        </span>
+                        <Ban className="text-primary w-[18px] h-[18px] mt-0.5 flex-shrink-0" aria-hidden="true" />
                         <span>Direct or implied threats of physical, financial, or emotional harm.</span>
                       </li>
                       <li className="flex items-start gap-3">
-                        <span className="material-symbols-outlined text-primary text-[18px] mt-0.5 flex-shrink-0">
-                          block
-                        </span>
+                        <Ban className="text-primary w-[18px] h-[18px] mt-0.5 flex-shrink-0" aria-hidden="true" />
                         <span>Coordinated pile-ons, brigade campaigns, or mass tagging designed to overwhelm or silence individuals.</span>
                       </li>
                       <li className="flex items-start gap-3">
-                        <span className="material-symbols-outlined text-primary text-[18px] mt-0.5 flex-shrink-0">
-                          block
-                        </span>
-                        <span>Persistent, uninvited contact across private or public channels after being requested to cease.</span>
+                        <Ban className="text-primary w-[18px] h-[18px] mt-0.5 flex-shrink-0" aria-hidden="true" />
+                        <span>Persistent, uninvited targeting or harassment across group chats or shared spaces after being requested to cease.</span>
                       </li>
                       <li className="flex items-start gap-3">
-                        <span className="material-symbols-outlined text-primary text-[18px] mt-0.5 flex-shrink-0">
-                          block
-                        </span>
+                        <Ban className="text-primary w-[18px] h-[18px] mt-0.5 flex-shrink-0" aria-hidden="true" />
                         <span>Creating dedicated groups or playlists with the explicit purpose of ridiculing or defaming another listener.</span>
                       </li>
                     </ul>
@@ -215,9 +208,7 @@ export const CommunityGuidelinesPage: React.FC<CommunityGuidelinesPageProps> = (
                     We prioritize the well-being of our community above all else. Users may not post content that encourages, glorifies, instructs, or provides methods for self-harm or suicide.
                   </p>
                   <div className="p-4 rounded-xl bg-surface-container flex items-start gap-3 border border-white/[0.05]">
-                    <span className="material-symbols-outlined text-primary text-[20px] mt-0.5 shrink-0">
-                      favorite
-                    </span>
+                    <Heart className="text-primary w-5 h-5 mt-0.5 shrink-0" aria-hidden="true" />
                     <p className="text-xs sm:text-sm text-on-surface leading-relaxed">
                       If our systems detect indicators that someone may be in distress, we may display supportive crisis resources or intervention hotlines. If you or someone you know is struggling, we urge you to contact your local emergency health service or national helpline immediately.
                     </p>
@@ -312,7 +303,7 @@ export const CommunityGuidelinesPage: React.FC<CommunityGuidelinesPageProps> = (
                     </h2>
                   </div>
                   <p>
-                    Community Group owners, channel creators, and administrators bear responsibility for establishing constructive tones within their spaces. While group admins may set supplementary localized rules, they may never sanction violations of these overarching platform Guidelines.
+                    Musica is built around shared group listening spaces and has no private 1-to-1 chat or direct messages. Community Group owners, channel creators, and administrators bear responsibility for establishing constructive tones within their spaces. While group admins may set supplementary localized rules, they may never sanction violations of these overarching platform Guidelines.
                   </p>
                   <p>
                     Channel administrators who intentionally harbor, encourage, or overlook pervasive hate speech, doxxing, or illegal exchanges will have their communities disbanded and admin credentials revoked.
@@ -559,7 +550,7 @@ export const CommunityGuidelinesPage: React.FC<CommunityGuidelinesPageProps> = (
                           href="mailto:support.musica@gmail.com"
                           className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] text-white font-semibold text-xs sm:text-sm hover:opacity-90 transition-opacity shadow-md whitespace-nowrap"
                         >
-                          <span className="material-symbols-outlined text-[18px]">mail</span>
+                          <Mail className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
                           <span>support.musica@gmail.com</span>
                         </a>
                       </div>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Mail } from 'lucide-react';
 import { LegalPageLayout } from '../components/LegalPageLayout';
 import { NavigateFn } from '../types/navigation';
 
@@ -125,7 +126,7 @@ export const TermsOfUsePage: React.FC<TermsOfUsePageProps> = ({ onNavigate }) =>
                 href="mailto:support.musica@gmail.com"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] text-white font-semibold text-xs sm:text-sm hover:opacity-90 transition-opacity shadow-md whitespace-nowrap"
               >
-                <span className="material-symbols-outlined text-[18px]">mail</span>
+                <Mail className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
                 <span>support.musica@gmail.com</span>
               </a>
             </div>

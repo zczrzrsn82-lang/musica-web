@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AudioLines } from 'lucide-react';
 
 interface GenreOrbitNode {
   id: string;
@@ -91,9 +92,7 @@ export const SoundMapMockup: React.FC<SoundMapMockupProps> = ({ compact = false 
 
         {/* Central User Core */}
         <div className="relative z-20 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-[#d2459a] to-[#730046] border-2 border-white/30 shadow-[0_0_25px_rgba(210,69,154,0.6)] flex flex-col items-center justify-center">
-          <span className="material-symbols-outlined text-[18px] sm:text-[20px] text-white">
-            graphic_eq
-          </span>
+          <AudioLines className="w-[18px] h-[18px] sm:w-5 sm:h-5 text-white" aria-hidden="true" />
         </div>
 
         {/* Genre Orbit Nodes */}

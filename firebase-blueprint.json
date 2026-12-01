@@ -32,9 +32,43 @@
           "type": "string",
           "format": "date-time",
           "description": "Server timestamp when the subscriber record was last modified."
+        },
+        "testflightSent": {
+          "type": "boolean",
+          "description": "Whether the TestFlight invite email has already been dispatched to this subscriber."
         }
       },
       "required": ["email", "status", "source", "subscribedAt", "updatedAt"]
+    },
+    "AppSettings": {
+      "title": "Public App Settings",
+      "description": "Publicly readable application settings such as the live iOS TestFlight invite URL and auto-send preference.",
+      "type": "object",
+      "properties": {
+        "testflightUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 300,
+          "description": "Apple TestFlight public invite URL or App Store beta link."
+        },
+        "autoSendTestflight": {
+          "type": "boolean",
+          "description": "Whether newly signed-up subscribers should automatically receive the TestFlight invite email."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the admin who updated the setting."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were last updated."
+        }
+      },
+      "required": ["testflightUrl", "autoSendTestflight", "updatedByUid", "updatedAt"]
     },
     "Campaign": {
       "title": "Newsletter Campaign",
@@ -247,7 +281,7 @@
   "firestore": {
     "/newsletterSubscribers/{subscriberId}": {
       "schema": { "$ref": "#/entities/Subscriber" },
-      "description": "Collection storing Musica newsletter subscriber email addresses and subscription states. Public write-only create for newsletter-form signups; full read/manage restricted strictly to verified admins."
+      "description": "Collection storing Musica newsletter subscriber email addresses and subscription states. Deterministic email-derived ID allows self-service public opt-in, reactivation, or one-click unsubscribe without exposing the subscriber list; full list/manage restricted strictly to verified admins."
     },
     "/newsletterCampaigns/{campaignId}": {
       "schema": { "$ref": "#/entities/Campaign" },
@@ -260,6 +294,10 @@
     "/musicaRoomPosts/{postId}": {
       "schema": { "$ref": "#/entities/MusicaRoomPost" },
       "description": "Collection storing official Musica Room announcements and release notes. Published posts are publicly readable; all writes and draft reads are restricted strictly to verified admins."
+    },
+    "/appSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Collection storing public release settings (testflightUrl and autoSendTestflight). Public get on document 'public' only; writes restricted strictly to verified admins."
     }
   }
 }

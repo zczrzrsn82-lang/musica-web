@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { Check, CheckCircle2, Copy, X } from 'lucide-react';
 import { ASSETS } from '../constants/assets';
 import {
   BLUEPRINT_MAX_EMAIL_LEN,
@@ -97,7 +98,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
           aria-label="Close download dialog"
           className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/10 flex items-center justify-center text-white/80 hover:text-white transition-colors cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[18px]">close</span>
+          <X className="w-[18px] h-[18px]" aria-hidden="true" />
         </button>
 
         <div className="flex items-center gap-3.5 mb-5">
@@ -124,7 +125,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
         {submittedEmail ? (
           <div className="rounded-2xl bg-emerald-500/15 border border-emerald-500/30 p-4 mb-5">
             <div className="flex items-center gap-2 text-emerald-300 font-semibold text-sm mb-1">
-              <span className="material-symbols-outlined text-[18px]">check_circle</span>
+              <CheckCircle2 className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
               <span>You’re signed up ({submittedEmail})</span>
             </div>
             <p className="text-xs text-white/75 leading-relaxed">
@@ -188,9 +189,11 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
             onClick={handleCopyLink}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/12 border border-white/10 text-xs font-medium text-white/85 transition-colors cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[14px]">
-              {copied ? 'check' : 'content_copy'}
-            </span>
+            {copied ? (
+              <Check className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
             <span>{copied ? 'Link copied' : 'Copy link'}</span>
           </button>
         </div>
