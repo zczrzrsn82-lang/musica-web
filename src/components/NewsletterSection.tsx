@@ -1,4 +1,12 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import {
+  BLUEPRINT_MAX_EMAIL_LEN,
+  db,
+  generateSafeDocId,
+  handleFirestoreError,
+  OperationType,
+} from '../firebase';
 import { NavigateFn } from '../types/navigation';
 import { normalizeEmail, validateEmail } from '../utils/emailValidation';
 
@@ -23,6 +31,17 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onNavigate
   const [hasBlurred, setHasBlurred] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [subscribedEmail, setSubscribedEmail] = useState<string | null>(getInitialSubscribedEmail);
+
+  useEffect(() => {
+    const onSubscribed = (event: Event) => {
+      const custom = event as CustomEvent<string>;
+      if (typeof custom.detail === 'string' && custom.detail) {
+        setSubscribedEmail(custom.detail);
+      }
+    };
+    window.addEventListener('musica:newsletter-subscribed', onSubscribed);
+    return () => window.removeEventListener('musica:newsletter-subscribed', onSubscribed);
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const nextValue = e.target.value;
@@ -50,41 +69,38 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onNavigate
       return;
     }
 
-    const normalized = normalizeEmail(email);
+    const normalized = normalizeEmail(email).slice(0, BLUEPRINT_MAX_EMAIL_LEN);
     setError(null);
     setSubmitting(true);
 
+    const docId = generateSafeDocId();
+    const docPath = `newsletterSubscribers/${docId}`;
+
     try {
-      const response = await fetch('/api/newsletter/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: normalized }),
+      await setDoc(doc(db, 'newsletterSubscribers', docId), {
+        email: normalized,
+        status: 'active',
+        source: 'newsletter-form',
+        subscribedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
       });
 
-      const contentType = response.headers.get('content-type') || '';
-      const data = contentType.includes('application/json')
-        ? ((await response.json()) as { error?: string; email?: string })
-        : null;
-
-      if (!response.ok) {
-        setError(data?.error || 'Could not save your subscription right now. Please try again.');
-        inputRef.current?.focus();
-        return;
-      }
-
-      const savedEmail = data?.email || normalized;
       setHasBlurred(false);
-      setSubscribedEmail(savedEmail);
+      setSubscribedEmail(normalized);
       setEmail('');
 
       try {
-        window.localStorage.setItem(STORAGE_KEY, savedEmail);
+        window.localStorage.setItem(STORAGE_KEY, normalized);
       } catch {
         // Ignore storage errors in restricted contexts
       }
-    } catch {
-      setError('Unable to reach the newsletter service. Please try again shortly.');
-      inputRef.current?.focus();
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.CREATE, docPath);
+      } catch {
+        setError('Could not save your subscription right now. Please try again shortly.');
+        inputRef.current?.focus();
+      }
     } finally {
       setSubmitting(false);
     }
@@ -160,6 +176,7 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onNavigate
                       type="email"
                       inputMode="email"
                       autoComplete="email"
+                      maxLength={BLUEPRINT_MAX_EMAIL_LEN}
                       value={email}
                       disabled={submitting}
                       onChange={handleChange}

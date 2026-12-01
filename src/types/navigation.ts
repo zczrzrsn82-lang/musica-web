@@ -5,7 +5,7 @@ export type RoutePath =
   | '/privacy'
   | '/community-guidelines'
   | '/terms'
-  | '/admin';
+  | '/hotstuff';
 
 export interface NavigateOptions {
   hash?: string;

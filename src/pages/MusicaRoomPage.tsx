@@ -1,5 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { collection, onSnapshot, query, Timestamp, where } from 'firebase/firestore';
 import { ASSETS } from '../constants/assets';
+import { db, handleFirestoreError, OperationType } from '../firebase';
 import { NavigateFn } from '../types/navigation';
 
 interface MusicaRoomPageProps {
@@ -8,12 +10,14 @@ interface MusicaRoomPageProps {
 }
 
 type UpdateCategory = 'all' | 'features' | 'design' | 'safety';
+type PostCategory = Exclude<UpdateCategory, 'all'>;
 
 interface ReleaseUpdate {
   id: string;
   version: string;
   date: string;
-  category: Exclude<UpdateCategory, 'all'>;
+  createdAtMs: number;
+  category: PostCategory;
   categoryLabel: string;
   title: string;
   summary: string;
@@ -30,21 +34,118 @@ const UPDATE_FILTERS: Array<{ key: UpdateCategory; label: string }> = [
   { key: 'safety', label: 'Safety & Intelligence' },
 ];
 
-const RELEASE_UPDATES: ReleaseUpdate[] = [];
+const CATEGORY_LABELS: Record<PostCategory, string> = {
+  features: 'Features',
+  design: 'Design & Visuals',
+  safety: 'Safety & Intelligence',
+};
+
+function parseTimestamp(value: unknown): { dateLabel: string; ms: number } {
+  let dateObj: Date | null = null;
+  if (value instanceof Timestamp) {
+    dateObj = value.toDate();
+  } else if (
+    value &&
+    typeof value === 'object' &&
+    'toDate' in value &&
+    typeof (value as { toDate: unknown }).toDate === 'function'
+  ) {
+    dateObj = (value as { toDate: () => Date }).toDate();
+  } else if (typeof value === 'string') {
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) {
+      dateObj = parsed;
+    }
+  }
+
+  const effectiveDate = dateObj ?? new Date();
+  const dateLabel = new Intl.DateTimeFormat('en-IE', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(effectiveDate);
+
+  return { dateLabel, ms: effectiveDate.getTime() };
+}
 
 export const MusicaRoomPage: React.FC<MusicaRoomPageProps> = ({
   onNavigate,
-  onOpenDownload,
 }) => {
+  const [updates, setUpdates] = useState<ReleaseUpdate[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [fatalError, setFatalError] = useState<Error | null>(null);
   const [activeFilter, setActiveFilter] = useState<UpdateCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
-  const latestUpdate = RELEASE_UPDATES[0];
+  if (fatalError) {
+    throw fatalError;
+  }
+
+  useEffect(() => {
+    // Single-field where query avoids requiring a composite Firestore index; sort desc in memory
+    const postsQuery = query(
+      collection(db, 'musicaRoomPosts'),
+      where('published', '==', true)
+    );
+
+    const unsubscribe = onSnapshot(
+      postsQuery,
+      (snapshot) => {
+        const mapped: ReleaseUpdate[] = snapshot.docs.map((docSnap) => {
+          const d = docSnap.data();
+          const category: PostCategory =
+            d.category === 'design' || d.category === 'safety' ? d.category : 'features';
+          const { dateLabel, ms } = parseTimestamp(d.createdAt);
+          const targetPath: '/' | '/intelligence' =
+            d.targetPath === '/intelligence' ? '/intelligence' : '/';
+          const targetHash =
+            typeof d.targetHash === 'string' && d.targetHash.trim().length > 0
+              ? d.targetHash.trim()
+              : undefined;
+
+          return {
+            id: docSnap.id,
+            version: typeof d.version === 'string' && d.version.trim() ? d.version.trim() : 'Update',
+            date: dateLabel,
+            createdAtMs: ms,
+            category,
+            categoryLabel: CATEGORY_LABELS[category],
+            title: typeof d.title === 'string' ? d.title : '',
+            summary: typeof d.summary === 'string' ? d.summary : '',
+            highlights: Array.isArray(d.highlights)
+              ? d.highlights.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+              : [],
+            targetPath,
+            targetHash,
+            targetLabel:
+              typeof d.targetLabel === 'string' && d.targetLabel.trim()
+                ? d.targetLabel.trim()
+                : 'Explore Overview',
+          };
+        });
+
+        mapped.sort((a, b) => b.createdAtMs - a.createdAtMs);
+        setUpdates(mapped);
+        setLoading(false);
+      },
+      (err) => {
+        try {
+          handleFirestoreError(err, OperationType.LIST, 'musicaRoomPosts');
+        } catch (wrapped) {
+          setFatalError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+        }
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
+
+  const latestUpdate = updates[0];
 
   const filteredUpdates = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
-    return RELEASE_UPDATES.filter((item) => {
+    return updates.filter((item) => {
       const matchesCategory = activeFilter === 'all' || item.category === activeFilter;
       if (!matchesCategory) return false;
       if (!normalizedQuery) return true;
@@ -56,7 +157,7 @@ export const MusicaRoomPage: React.FC<MusicaRoomPageProps> = ({
         item.highlights.some((h) => h.toLowerCase().includes(normalizedQuery))
       );
     });
-  }, [activeFilter, searchQuery]);
+  }, [updates, activeFilter, searchQuery]);
 
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -112,8 +213,22 @@ export const MusicaRoomPage: React.FC<MusicaRoomPageProps> = ({
           </div>
         </section>
 
-        {/* Empty State when no live updates exist */}
-        {RELEASE_UPDATES.length === 0 ? (
+        {/* Loading State */}
+        {loading ? (
+          <section className="space-y-6 animate-pulse" aria-busy="true">
+            <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-8 sm:p-10 space-y-4">
+              <div className="h-4 w-44 rounded bg-white/10" />
+              <div className="h-8 w-2/3 rounded bg-white/10" />
+              <div className="h-4 w-full rounded bg-white/10" />
+              <div className="h-4 w-5/6 rounded bg-white/10" />
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6 space-y-3">
+              <div className="h-4 w-32 rounded bg-white/10" />
+              <div className="h-6 w-1/2 rounded bg-white/10" />
+              <div className="h-4 w-3/4 rounded bg-white/10" />
+            </div>
+          </section>
+        ) : updates.length === 0 ? (
           <section className="py-12 sm:py-16">
             <div className="relative text-center flex flex-col items-center space-y-5">
               <div className="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center">
@@ -171,19 +286,21 @@ export const MusicaRoomPage: React.FC<MusicaRoomPageProps> = ({
                       <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white [text-wrap:balance]">
                         {latestUpdate.title}
                       </h2>
-                      <p className="text-sm sm:text-base text-white/75 leading-relaxed">
+                      <p className="text-sm sm:text-base text-white/75 leading-relaxed whitespace-pre-line">
                         {latestUpdate.summary}
                       </p>
-                      <ul className="space-y-2 pt-1 text-sm text-white/70">
-                        {latestUpdate.highlights.map((point) => (
-                          <li key={point} className="flex items-start gap-2.5">
-                            <span className="text-[#ffafd6] mt-0.5 shrink-0" aria-hidden="true">
-                              —
-                            </span>
-                            <span>{point}</span>
-                          </li>
-                        ))}
-                      </ul>
+                      {latestUpdate.highlights.length > 0 && (
+                        <ul className="space-y-2 pt-1 text-sm text-white/70">
+                          {latestUpdate.highlights.map((point, index) => (
+                            <li key={`${point}-${index}`} className="flex items-start gap-2.5">
+                              <span className="text-[#ffafd6] mt-0.5 shrink-0" aria-hidden="true">
+                                —
+                              </span>
+                              <span>{point}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
 
                     <div className="lg:col-span-4 flex flex-col items-center lg:items-end justify-center gap-4">
@@ -299,26 +416,46 @@ export const MusicaRoomPage: React.FC<MusicaRoomPageProps> = ({
                             <h3 className="text-xl font-bold text-white tracking-tight">
                               {item.title}
                             </h3>
-                            <p className="text-sm sm:text-base text-white/70 leading-relaxed max-w-3xl">
+                            <p className="text-sm sm:text-base text-white/70 leading-relaxed max-w-3xl whitespace-pre-line">
                               {item.summary}
                             </p>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => toggleExpand(item.id)}
-                            aria-expanded={isExpanded}
-                            className="px-4 py-2 rounded-lg border border-white/10 bg-white/[0.04] text-xs font-semibold text-white/85 hover:text-white hover:bg-white/[0.08] transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start"
-                          >
-                            {isExpanded ? 'Hide notes' : 'View notes'}
-                          </button>
+                          {item.highlights.length > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => toggleExpand(item.id)}
+                              aria-expanded={isExpanded}
+                              className="px-4 py-2 rounded-lg border border-white/10 bg-white/[0.04] text-xs font-semibold text-white/85 hover:text-white hover:bg-white/[0.08] transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start"
+                            >
+                              {isExpanded ? 'Hide notes' : 'View notes'}
+                            </button>
+                          ) : (
+                            <a
+                              href={
+                                item.targetHash
+                                  ? `${item.targetPath}#${item.targetHash}`
+                                  : item.targetPath
+                              }
+                              onClick={(e) => {
+                                e.preventDefault();
+                                onNavigate(
+                                  item.targetPath,
+                                  item.targetHash ? { hash: item.targetHash } : undefined
+                                );
+                              }}
+                              className="text-xs sm:text-sm font-semibold text-[#ffafd6] hover:text-white transition-colors whitespace-nowrap shrink-0 self-start sm:self-center"
+                            >
+                              {item.targetLabel} →
+                            </a>
+                          )}
                         </div>
 
-                        {isExpanded && (
+                        {item.highlights.length > 0 && isExpanded && (
                           <div className="mt-5 pt-5 border-t border-white/10 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
                             <ul className="space-y-2 text-sm text-white/75">
-                              {item.highlights.map((highlight) => (
-                                <li key={highlight} className="flex items-start gap-2.5">
+                              {item.highlights.map((highlight, idx) => (
+                                <li key={`${highlight}-${idx}`} className="flex items-start gap-2.5">
                                   <span
                                     className="text-[#ffafd6] mt-0.5 shrink-0"
                                     aria-hidden="true"

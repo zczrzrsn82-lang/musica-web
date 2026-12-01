@@ -182,21 +182,6 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ currentRoute, onNavigate
                   Contact
                 </a>
               </li>
-              <li>
-                <a
-                  href="/admin"
-                  data-path="admin"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/admin');
-                  }}
-                  className={`hover:text-white transition-colors ${
-                    currentRoute === '/admin' ? 'text-[#ffafd6] font-medium' : ''
-                  }`}
-                >
-                  Newsletter Admin
-                </a>
-              </li>
             </ul>
           </div>
 

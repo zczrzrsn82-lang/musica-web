@@ -1,22 +1,76 @@
 import React, { useState } from 'react';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { ASSETS } from '../constants/assets';
+import {
+  BLUEPRINT_MAX_EMAIL_LEN,
+  db,
+  generateSafeDocId,
+  handleFirestoreError,
+  OperationType,
+} from '../firebase';
+import { NavigateFn } from '../types/navigation';
+import { normalizeEmail, validateEmail } from '../utils/emailValidation';
 
 interface DownloadModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onNavigate: NavigateFn;
 }
 
-export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose }) => {
+const NEWSLETTER_STORAGE_KEY = 'musica_newsletter_email';
+
+export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, onNavigate }) => {
   const [email, setEmail] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
-    setSubmitted(true);
+    const validationError = validateEmail(email);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    const normalized = normalizeEmail(email).slice(0, BLUEPRINT_MAX_EMAIL_LEN);
+    setError(null);
+    setSubmitting(true);
+
+    const docId = generateSafeDocId();
+    const docPath = `newsletterSubscribers/${docId}`;
+
+    try {
+      await setDoc(doc(db, 'newsletterSubscribers', docId), {
+        email: normalized,
+        status: 'active',
+        source: 'newsletter-form',
+        subscribedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      setSubmittedEmail(normalized);
+      setEmail('');
+
+      try {
+        window.localStorage.setItem(NEWSLETTER_STORAGE_KEY, normalized);
+      } catch {
+        // Ignore storage errors in restricted contexts
+      }
+      window.dispatchEvent(
+        new CustomEvent('musica:newsletter-subscribed', { detail: normalized })
+      );
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.CREATE, docPath);
+      } catch {
+        setError('Could not save your signup right now. Please try again shortly.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleCopyLink = () => {
@@ -55,10 +109,10 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
           />
           <div>
             <h3 id="download-modal-title" className="text-xl font-bold tracking-tight text-white">
-              Download Musica for iOS
+              Sign up for Musica Download
             </h3>
             <p className="text-xs text-white/65">
-              iOS 17+ · Apple Music &amp; Last.fm ready
+              iOS 18+ · Apple Music &amp; Last.fm ready
             </p>
           </div>
         </div>
@@ -67,18 +121,18 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
           Get early App Store access for Musica in Cork, Ireland &amp; worldwide. Enter your email to receive your TestFlight &amp; App Store launch invite.
         </p>
 
-        {submitted ? (
+        {submittedEmail ? (
           <div className="rounded-2xl bg-emerald-500/15 border border-emerald-500/30 p-4 mb-5">
             <div className="flex items-center gap-2 text-emerald-300 font-semibold text-sm mb-1">
               <span className="material-symbols-outlined text-[18px]">check_circle</span>
-              <span>Invite queued for {email}</span>
+              <span>You’re signed up ({submittedEmail})</span>
             </div>
-            <p className="text-xs text-white/75">
-              Watch your inbox for your iOS download link. Need help? Reach out at support.musica@gmail.com.
+            <p className="text-xs text-white/75 leading-relaxed">
+              You’re on the list for your iOS download link and the Musica newsletter. Need help? Reach out at support.musica@gmail.com.
             </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-3 mb-5">
+          <form onSubmit={handleSubmit} noValidate className="space-y-3 mb-5">
             <label htmlFor="download-email" className="block text-xs font-medium text-white/75">
               Email for App Store release link
             </label>
@@ -87,18 +141,43 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
                 id="download-email"
                 type="email"
                 required
+                maxLength={BLUEPRINT_MAX_EMAIL_LEN}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                disabled={submitting}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (error) setError(null);
+                }}
                 placeholder="you@example.com"
-                className="flex-1 px-4 py-2.5 rounded-full bg-white/[0.06] border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#d2459a]"
+                className="flex-1 px-4 py-2.5 rounded-full bg-white/[0.06] border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#d2459a] disabled:opacity-60"
               />
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] text-white text-xs sm:text-sm font-semibold hover:opacity-95 transition-opacity whitespace-nowrap cursor-pointer"
+                disabled={submitting}
+                className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] text-white text-xs sm:text-sm font-semibold hover:opacity-95 transition-opacity whitespace-nowrap cursor-pointer disabled:opacity-60"
               >
-                Send Link
+                {submitting ? 'Signing up…' : 'Sign Up'}
               </button>
             </div>
+            {error && (
+              <p role="alert" className="text-xs text-rose-300 pl-2">
+                {error}
+              </p>
+            )}
+            <p className="text-[11px] text-white/50 leading-relaxed pl-1">
+              By signing up for the download, you’ll also be subscribed to the Musica newsletter for launch updates and new releases. Unsubscribe anytime.{' '}
+              <a
+                href="/privacy"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onClose();
+                  onNavigate('/privacy');
+                }}
+                className="text-white/70 hover:text-[#ffafd6] underline underline-offset-2 transition-colors"
+              >
+                Privacy Policy
+              </a>
+            </p>
           </form>
         )}
 

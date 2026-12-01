@@ -1,0 +1,265 @@
+{
+  "entities": {
+    "Subscriber": {
+      "title": "Newsletter Subscriber",
+      "description": "An email subscriber who opted in via the public Musica newsletter form or was added manually by an admin.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 254,
+          "pattern": "^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9\\-]+(\\.[a-zA-Z0-9\\-]+)+$",
+          "description": "Normalized lowercase subscriber email address."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "unsubscribed"],
+          "description": "Subscription status."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["newsletter-form", "admin-added"],
+          "description": "Origin of the subscription."
+        },
+        "subscribedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the subscriber joined."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the subscriber record was last modified."
+        }
+      },
+      "required": ["email", "status", "source", "subscribedAt", "updatedAt"]
+    },
+    "Campaign": {
+      "title": "Newsletter Campaign",
+      "description": "A newsletter draft or logged campaign composed by a Musica admin.",
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Email subject line."
+        },
+        "previewText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Optional inbox preview snippet."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000,
+          "description": "Plain-text newsletter message body."
+        },
+        "recipientCount": {
+          "type": "integer",
+          "description": "Number of active recipients targeted by this campaign."
+        },
+        "recipients": {
+          "type": "array",
+          "description": "Bounded snapshot of recipient email addresses (maximum 500 entries)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["sent", "saved_draft", "partial_failure"],
+          "description": "Campaign delivery or draft status."
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["gmail", "firestore", "mailto"],
+          "description": "How the campaign was recorded or dispatched."
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the admin who created the campaign."
+        },
+        "createdByEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 254,
+          "pattern": "^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9\\-]+(\\.[a-zA-Z0-9\\-]+)+$",
+          "description": "Verified email address of the admin who created the campaign."
+        },
+        "sentAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the campaign was logged."
+        },
+        "errorSummary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "Optional error summary if partial failure occurred."
+        }
+      },
+      "required": [
+        "subject",
+        "previewText",
+        "body",
+        "recipientCount",
+        "recipients",
+        "status",
+        "provider",
+        "createdByUid",
+        "createdByEmail",
+        "sentAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "Admin User",
+      "description": "Authorized Musica newsletter administrator entry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the admin user."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 254,
+          "pattern": "^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9\\-]+(\\.[a-zA-Z0-9\\-]+)+$",
+          "description": "Google account email address of the admin user."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role identifier."
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "email", "role", "grantedBy", "createdAt"]
+    },
+    "MusicaRoomPost": {
+      "title": "Musica Room Post",
+      "description": "Public announcement or release note published to Musica Room by an authorized admin.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Post headline."
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Release version or short label (e.g. v1.0 or Announcement)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["features", "design", "safety"],
+          "description": "Update category."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Main announcement body or release summary."
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Optional list of up to 10 bullet highlights."
+        },
+        "targetPath": {
+          "type": "string",
+          "enum": ["/", "/intelligence"],
+          "description": "Destination route for the update callout link."
+        },
+        "targetHash": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Optional anchor hash on the destination route."
+        },
+        "targetLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Callout link text."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the post is publicly visible on Musica Room."
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the admin who created the post."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the post was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the post was last updated."
+        }
+      },
+      "required": [
+        "title",
+        "version",
+        "category",
+        "summary",
+        "highlights",
+        "targetPath",
+        "targetHash",
+        "targetLabel",
+        "published",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/newsletterSubscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/Subscriber" },
+      "description": "Collection storing Musica newsletter subscriber email addresses and subscription states. Public write-only create for newsletter-form signups; full read/manage restricted strictly to verified admins."
+    },
+    "/newsletterCampaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "Collection storing newsletter drafts and logged campaigns. Strictly restricted to verified admins."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Collection of delegated admin UIDs managed by the bootstrapped owner admin."
+    },
+    "/musicaRoomPosts/{postId}": {
+      "schema": { "$ref": "#/entities/MusicaRoomPost" },
+      "description": "Collection storing official Musica Room announcements and release notes. Published posts are publicly readable; all writes and draft reads are restricted strictly to verified admins."
+    }
+  }
+}

@@ -5,8 +5,10 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { DownloadModal } from './components/DownloadModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
+import { FirebaseProvider, useFirebase } from './context/FirebaseContext';
 import { AdminPage } from './pages/AdminPage';
 import { CommunityGuidelinesPage } from './pages/CommunityGuidelinesPage';
 import { HomePage } from './pages/HomePage';
@@ -17,13 +19,13 @@ import { TermsOfUsePage } from './pages/TermsOfUsePage';
 import { NavigateOptions, RoutePath } from './types/navigation';
 
 function normalizePath(pathname: string): RoutePath {
-  const clean = pathname.replace(/\/+$/, '') || '/';
+  const clean = (pathname.replace(/\/+$/, '') || '/').toLowerCase();
   if (clean === '/intelligence') return '/intelligence';
   if (clean === '/musica-room') return '/musica-room';
   if (clean === '/privacy') return '/privacy';
   if (clean === '/community-guidelines') return '/community-guidelines';
   if (clean === '/terms') return '/terms';
-  if (clean === '/admin') return '/admin';
+  if (clean === '/hotstuff') return '/hotstuff';
   return '/';
 }
 
@@ -34,10 +36,11 @@ const PAGE_TITLES: Record<RoutePath, string> = {
   '/privacy': 'Musica — Privacy Policy',
   '/community-guidelines': 'Musica — Community Guidelines',
   '/terms': 'Musica — Terms of Use',
-  '/admin': 'Musica — Newsletter Admin',
+  '/hotstuff': 'Musica',
 };
 
-export default function App() {
+function AppContent() {
+  const { user, signOut } = useFirebase();
   const [currentRoute, setCurrentRoute] = useState<RoutePath>(() =>
     normalizePath(window.location.pathname)
   );
@@ -66,6 +69,9 @@ export default function App() {
   const navigate = useCallback(
     (path: RoutePath, options?: NavigateOptions) => {
       const routeChanged = path !== currentRoute;
+      if (path !== '/hotstuff' && user) {
+        void signOut();
+      }
       const targetUrl = options?.hash ? `${path}#${options.hash.replace(/^#/, '')}` : path;
       if (window.location.pathname + window.location.hash !== targetUrl) {
         window.history.pushState({ route: path }, '', targetUrl);
@@ -73,8 +79,15 @@ export default function App() {
       setCurrentRoute(path);
       scrollToHash(options?.hash, routeChanged);
     },
-    [currentRoute, scrollToHash]
+    [currentRoute, scrollToHash, signOut, user]
   );
+
+  // Automatically log out whenever the user is on any route other than /hotstuff
+  useEffect(() => {
+    if (currentRoute !== '/hotstuff' && user) {
+      void signOut();
+    }
+  }, [currentRoute, user, signOut]);
 
   useEffect(() => {
     document.title = PAGE_TITLES[currentRoute];
@@ -119,11 +132,25 @@ export default function App() {
         )}
         {currentRoute === '/privacy' && <PrivacyPolicyPage onNavigate={navigate} />}
         {currentRoute === '/terms' && <TermsOfUsePage onNavigate={navigate} />}
-        {currentRoute === '/admin' && <AdminPage onNavigate={navigate} />}
+        {currentRoute === '/hotstuff' && <AdminPage onNavigate={navigate} />}
       </div>
 
       <SiteFooter currentRoute={currentRoute} onNavigate={navigate} />
-      <DownloadModal isOpen={downloadOpen} onClose={() => setDownloadOpen(false)} />
+      <DownloadModal
+        isOpen={downloadOpen}
+        onClose={() => setDownloadOpen(false)}
+        onNavigate={navigate}
+      />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <FirebaseProvider>
+        <AppContent />
+      </FirebaseProvider>
+    </ErrorBoundary>
   );
 }

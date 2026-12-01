@@ -1,0 +1,341 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // =========================================================================
+    // Global Default-Deny Safety Net
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Hardened Global Primitives
+    // =========================================================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 5
+        && email.size() <= 254
+        && email.matches('^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9\\-]+(\\.[a-zA-Z0-9\\-]+)+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email in [
+          'rhyskavanagh56@gmail.com',
+          'support.musica@gmail.com',
+          'musicaatwork@musica.irish',
+          'nr.musica.newsletter@gmail.com'
+        ];
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerifiedUser()
+            && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // =========================================================================
+    // Validation Blueprints (Anti-Update-Gap Helpers)
+    // =========================================================================
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['email', 'status', 'source', 'subscribedAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'status', 'source', 'subscribedAt', 'updatedAt'])
+        && isValidEmail(data.email)
+        && data.status is string
+        && data.status.size() <= 20
+        && data.status in ['active', 'unsubscribed']
+        && data.source is string
+        && data.source.size() <= 30
+        && data.source in ['newsletter-form', 'admin-added']
+        && data.subscribedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCampaign(data) {
+      return data.keys().hasAll([
+          'subject',
+          'previewText',
+          'body',
+          'recipientCount',
+          'recipients',
+          'status',
+          'provider',
+          'createdByUid',
+          'createdByEmail',
+          'sentAt'
+        ])
+        && data.keys().hasOnly([
+          'subject',
+          'previewText',
+          'body',
+          'recipientCount',
+          'recipients',
+          'status',
+          'provider',
+          'createdByUid',
+          'createdByEmail',
+          'sentAt',
+          'errorSummary'
+        ])
+        && data.subject is string
+        && data.subject.size() >= 1
+        && data.subject.size() <= 200
+        && data.previewText is string
+        && data.previewText.size() <= 200
+        && data.body is string
+        && data.body.size() >= 1
+        && data.body.size() <= 20000
+        && data.recipientCount is int
+        && data.recipientCount >= 0
+        && data.recipientCount <= 100000
+        && data.recipients is list
+        && data.recipients.size() <= 500
+        && (data.recipients.size() == 0 || (data.recipients[0] is string && data.recipients[0].size() <= 254))
+        && data.status is string
+        && data.status.size() <= 30
+        && data.status in ['sent', 'saved_draft', 'partial_failure']
+        && data.provider is string
+        && data.provider.size() <= 30
+        && data.provider in ['gmail', 'firestore', 'mailto']
+        && isValidId(data.createdByUid)
+        && data.createdByUid == request.auth.uid
+        && isValidEmail(data.createdByEmail)
+        && data.createdByEmail == request.auth.token.email
+        && data.sentAt is timestamp
+        && (!('errorSummary' in data) || (data.errorSummary is string && data.errorSummary.size() <= 1000));
+    }
+
+    function isValidAdminUser(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == adminId
+        && isValidEmail(data.email)
+        && data.role is string
+        && data.role.size() <= 20
+        && data.role == 'admin'
+        && isValidId(data.grantedBy)
+        && data.grantedBy == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMusicaRoomPost(data) {
+      return data.keys().hasAll([
+          'title',
+          'version',
+          'category',
+          'summary',
+          'highlights',
+          'targetPath',
+          'targetHash',
+          'targetLabel',
+          'published',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'version',
+          'category',
+          'summary',
+          'highlights',
+          'targetPath',
+          'targetHash',
+          'targetLabel',
+          'published',
+          'createdByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && data.version is string
+        && data.version.size() >= 1
+        && data.version.size() <= 40
+        && data.category is string
+        && data.category.size() <= 20
+        && data.category in ['features', 'design', 'safety']
+        && data.summary is string
+        && data.summary.size() >= 1
+        && data.summary.size() <= 2000
+        && data.highlights is list
+        && data.highlights.size() <= 10
+        && (data.highlights.size() == 0 || (data.highlights[0] is string && data.highlights[0].size() <= 240))
+        && data.targetPath is string
+        && data.targetPath.size() <= 40
+        && data.targetPath in ['/', '/intelligence']
+        && data.targetHash is string
+        && data.targetHash.size() <= 60
+        && data.targetLabel is string
+        && data.targetLabel.size() >= 1
+        && data.targetLabel.size() <= 80
+        && data.published is bool
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection: /newsletterSubscribers/{subscriberId}
+    // =========================================================================
+    match /newsletterSubscribers/{subscriberId} {
+      // PII strictly isolated to verified admins
+      allow get: if isVerifiedUser() && isValidId(subscriberId) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
+
+      // Public newsletter form signup OR manual admin addition
+      allow create: if isValidId(subscriberId)
+        && isValidSubscriber(incoming())
+        && incoming().subscribedAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          // Public opt-in from homepage form
+          (incoming().status == 'active' && incoming().source == 'newsletter-form')
+          ||
+          // Admin manual add
+          isAdmin()
+        );
+
+      // Action-based update: only verified admins may toggle subscriber status
+      allow update: if isVerifiedUser()
+        && isValidId(subscriberId)
+        && isValidSubscriber(incoming())
+        && isAdmin()
+        && incoming().email == existing().email
+        && incoming().source == existing().source
+        && incoming().subscribedAt == existing().subscribedAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isVerifiedUser() && isValidId(subscriberId) && isAdmin();
+    }
+
+    // =========================================================================
+    // Collection: /newsletterCampaigns/{campaignId}
+    // =========================================================================
+    match /newsletterCampaigns/{campaignId} {
+      allow get: if isVerifiedUser() && isValidId(campaignId) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(campaignId)
+        && isValidCampaign(incoming())
+        && incoming().sentAt == request.time
+        && isAdmin();
+
+      // Action-based update with terminal state locking (sent campaigns locked except owner override)
+      allow update: if isVerifiedUser()
+        && isValidId(campaignId)
+        && isValidCampaign(incoming())
+        && isAdmin()
+        && (existing().status != 'sent' || isBootstrappedAdmin())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdByEmail == existing().createdByEmail
+        && incoming().sentAt == existing().sentAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'subject',
+          'previewText',
+          'body',
+          'recipientCount',
+          'recipients',
+          'status',
+          'provider',
+          'errorSummary'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(campaignId) && isAdmin();
+    }
+
+    // =========================================================================
+    // Collection: /admins/{adminId}
+    // =========================================================================
+    match /admins/{adminId} {
+      // Users may read their own admin record to verify delegated access; owner may read all
+      allow get: if isVerifiedUser()
+        && isValidId(adminId)
+        && (request.auth.uid == adminId || isBootstrappedAdmin());
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isBootstrappedAdmin()
+        && isValidId(adminId)
+        && isValidAdminUser(incoming(), adminId)
+        && incoming().createdAt == request.time;
+
+      allow update: if isBootstrappedAdmin()
+        && isValidId(adminId)
+        && isValidAdminUser(incoming(), adminId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role', 'grantedBy']);
+
+      allow delete: if isBootstrappedAdmin() && isValidId(adminId);
+    }
+
+    // =========================================================================
+    // Collection: /musicaRoomPosts/{postId}
+    // =========================================================================
+    match /musicaRoomPosts/{postId} {
+      // Published posts are publicly readable (no PII stored); drafts strictly admin-only
+      allow get: if isValidId(postId)
+        && (existing().published == true || (isVerifiedUser() && isAdmin()));
+      allow list: if resource.data.published == true
+        || (isVerifiedUser() && isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidMusicaRoomPost(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidMusicaRoomPost(incoming())
+        && isAdmin()
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'version',
+          'category',
+          'summary',
+          'highlights',
+          'targetPath',
+          'targetHash',
+          'targetLabel',
+          'published',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(postId) && isAdmin();
+    }
+  }
+}

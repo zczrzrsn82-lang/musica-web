@@ -1,11 +1,14 @@
-export const EMAIL_REGEX =
-  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+export const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+$/;
 
 export function validateEmail(rawValue: string): string | null {
   const trimmed = rawValue.trim();
 
   if (!trimmed) {
     return 'Please enter your email address.';
+  }
+
+  if (trimmed.length < 5) {
+    return 'Please enter a valid email address (for example, name@example.com).';
   }
 
   if (trimmed.length > 254) {
