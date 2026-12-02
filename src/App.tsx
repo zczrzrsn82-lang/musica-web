@@ -18,8 +18,12 @@ import { IntelligencePage } from './pages/IntelligencePage';
 import { MusicaRoomPage } from './pages/MusicaRoomPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { TermsOfUsePage } from './pages/TermsOfUsePage';
-import { NavigateOptions, RoutePath } from './types/navigation';
+import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { BLUEPRINT_MAX_EMAIL_LEN, db, emailToSubscriberDocId } from './firebase';
+import { NavigateOptions, RoutePath, ROUTE_SEO } from './types/navigation';
 import { loadAdSenseConfigFromFirestore } from './utils/adSense';
+import { normalizeEmail, validateEmail } from './utils/emailValidation';
+import { adjustPublicSubscriberStats } from './utils/subscriberStats';
 
 function normalizePath(pathname: string): RoutePath {
   const clean = (pathname.replace(/\/+$/, '') || '/').toLowerCase();
@@ -33,13 +37,13 @@ function normalizePath(pathname: string): RoutePath {
 }
 
 const PAGE_TITLES: Record<RoutePath, string> = {
-  '/': 'Musica — Music Brings Us Together',
-  '/intelligence': 'Musica Intelligence — Understanding More Than Words',
-  '/musica-room': 'Musica Room — Official Updates & Release Notes',
-  '/privacy': 'Musica — Privacy Policy',
-  '/community-guidelines': 'Musica — Community Guidelines',
-  '/terms': 'Musica — Terms of Use',
-  '/hotstuff': 'Musica',
+  '/': ROUTE_SEO['/'].title,
+  '/intelligence': ROUTE_SEO['/intelligence'].title,
+  '/musica-room': ROUTE_SEO['/musica-room'].title,
+  '/privacy': ROUTE_SEO['/privacy'].title,
+  '/community-guidelines': ROUTE_SEO['/community-guidelines'].title,
+  '/terms': ROUTE_SEO['/terms'].title,
+  '/hotstuff': ROUTE_SEO['/hotstuff'].title,
 };
 
 function AppContent() {
@@ -48,6 +52,7 @@ function AppContent() {
     normalizePath(window.location.pathname)
   );
   const [downloadOpen, setDownloadOpen] = useState(false);
+  const [downloadModalMode, setDownloadModalMode] = useState<'subscribe' | 'unsubscribe'>('subscribe');
   const [unsubToastEmail, setUnsubToastEmail] = useState<string | null>(null);
 
   const scrollToHash = useCallback((hash?: string, instantTop = false) => {
@@ -94,7 +99,143 @@ function AppContent() {
   }, [currentRoute, user, signOut]);
 
   useEffect(() => {
-    document.title = PAGE_TITLES[currentRoute];
+    const seo = ROUTE_SEO[currentRoute];
+    document.title = seo.title;
+
+    // Update meta description
+    let metaDesc = document.querySelector('meta[name="description"]');
+    if (!metaDesc) {
+      metaDesc = document.createElement('meta');
+      metaDesc.setAttribute('name', 'description');
+      document.head.appendChild(metaDesc);
+    }
+    metaDesc.setAttribute('content', seo.description);
+
+    // Update keywords
+    let metaKeywords = document.querySelector('meta[name="keywords"]');
+    if (!metaKeywords) {
+      metaKeywords = document.createElement('meta');
+      metaKeywords.setAttribute('name', 'keywords');
+      document.head.appendChild(metaKeywords);
+    }
+    metaKeywords.setAttribute('content', seo.keywords);
+
+    // Update canonical link
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', seo.canonical);
+
+    // Update OpenGraph tags
+    let ogTitle = document.querySelector('meta[property="og:title"]');
+    if (!ogTitle) {
+      ogTitle = document.createElement('meta');
+      ogTitle.setAttribute('property', 'og:title');
+      document.head.appendChild(ogTitle);
+    }
+    ogTitle.setAttribute('content', seo.title);
+
+    let ogDesc = document.querySelector('meta[property="og:description"]');
+    if (!ogDesc) {
+      ogDesc = document.createElement('meta');
+      ogDesc.setAttribute('property', 'og:description');
+      document.head.appendChild(ogDesc);
+    }
+    ogDesc.setAttribute('content', seo.description);
+
+    let ogUrl = document.querySelector('meta[property="og:url"]');
+    if (!ogUrl) {
+      ogUrl = document.createElement('meta');
+      ogUrl.setAttribute('property', 'og:url');
+      document.head.appendChild(ogUrl);
+    }
+    ogUrl.setAttribute('content', seo.canonical);
+
+    let ogType = document.querySelector('meta[property="og:type"]');
+    if (!ogType) {
+      ogType = document.createElement('meta');
+      ogType.setAttribute('property', 'og:type');
+      document.head.appendChild(ogType);
+    }
+    ogType.setAttribute('content', seo.ogType);
+
+    // Update Twitter card tags
+    let twTitle = document.querySelector('meta[name="twitter:title"]');
+    if (!twTitle) {
+      twTitle = document.createElement('meta');
+      twTitle.setAttribute('name', 'twitter:title');
+      document.head.appendChild(twTitle);
+    }
+    twTitle.setAttribute('content', seo.title);
+
+    let twDesc = document.querySelector('meta[name="twitter:description"]');
+    if (!twDesc) {
+      twDesc = document.createElement('meta');
+      twDesc.setAttribute('name', 'twitter:description');
+      document.head.appendChild(twDesc);
+    }
+    twDesc.setAttribute('content', seo.description);
+
+    // Update or inject Schema.org JSON-LD structured data
+    let jsonLdScript = document.getElementById('musica-schema-ld');
+    if (!jsonLdScript) {
+      jsonLdScript = document.createElement('script');
+      jsonLdScript.setAttribute('id', 'musica-schema-ld');
+      jsonLdScript.setAttribute('type', 'application/ld+json');
+      document.head.appendChild(jsonLdScript);
+    }
+
+    const structuredData = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Organization',
+          '@id': 'https://musica.irish/#organization',
+          'name': 'Musica',
+          'url': 'https://musica.irish/',
+          'logo': 'https://musica.irish/assets/aistudio/MusicaLaunchLogo_e17a13c3.png',
+          'founder': {
+            '@type': 'Person',
+            'name': 'Rhys Kavanagh',
+          },
+          'address': {
+            '@type': 'PostalAddress',
+            'addressLocality': 'Cork',
+            'addressCountry': 'Ireland',
+          },
+          'sameAs': ['https://musica.irish'],
+        },
+        {
+          '@type': 'WebSite',
+          '@id': 'https://musica.irish/#website',
+          'url': 'https://musica.irish/',
+          'name': 'Musica',
+          'description': 'Connecting people musically and socially.',
+          'publisher': {
+            '@id': 'https://musica.irish/#organization',
+          },
+        },
+        {
+          '@type': 'SoftwareApplication',
+          '@id': 'https://musica.irish/#software',
+          'name': 'Musica App',
+          'operatingSystem': 'iOS, Web',
+          'applicationCategory': 'SocialNetworkingApplication',
+          'description': 'Connecting people musically and socially. Discover what your friends are listening to and experience music together.',
+          'url': 'https://musica.irish/',
+          'offers': {
+            '@type': 'Offer',
+            'price': '0',
+            'priceCurrency': 'EUR',
+          },
+        },
+      ],
+    };
+    jsonLdScript.textContent = JSON.stringify(structuredData, null, 2);
+
     if (window.location.hash) {
       scrollToHash(window.location.hash);
     } else {
@@ -117,6 +258,63 @@ function AppContent() {
     void loadAdSenseConfigFromFirestore();
   }, []);
 
+  // Preserve one-click email footer unsubscribe links (?unsubscribe=1&email=... or /unsubscribe)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const wantsUnsubscribe = params.get('unsubscribe');
+      const queryEmail = params.get('email');
+      const isUnsubscribePath =
+        window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/unsubscribe';
+
+      if (wantsUnsubscribe !== '1' && wantsUnsubscribe !== 'true' && !isUnsubscribePath) {
+        return;
+      }
+
+      if (queryEmail && !validateEmail(queryEmail)) {
+        const normalized = normalizeEmail(queryEmail).slice(0, BLUEPRINT_MAX_EMAIL_LEN);
+        const docId = emailToSubscriberDocId(normalized);
+        const docRef = doc(db, 'newsletterSubscribers', docId);
+
+        void (async () => {
+          let updatedExisting = false;
+          try {
+            await updateDoc(docRef, {
+              status: 'unsubscribed',
+              updatedAt: serverTimestamp(),
+            });
+            updatedExisting = true;
+          } catch {
+            try {
+              await setDoc(docRef, {
+                email: normalized,
+                status: 'unsubscribed',
+                source: 'newsletter-form',
+                subscribedAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+                testflightSent: false,
+              });
+            } catch {
+              return;
+            }
+          }
+          void adjustPublicSubscriberStats(updatedExisting ? 'unsubscribe' : 'new-unsubscribe');
+          try {
+            window.localStorage.removeItem('musica_newsletter_email');
+          } catch {
+            // Ignore storage restrictions
+          }
+          setUnsubToastEmail(normalized);
+        })();
+      } else {
+        setDownloadModalMode('unsubscribe');
+        setDownloadOpen(true);
+      }
+    } catch {
+      // Ignore URL parsing errors
+    }
+  }, []);
+
   useEffect(() => {
     const handlePopState = () => {
       const nextRoute = normalizePath(window.location.pathname);
@@ -137,7 +335,10 @@ function AppContent() {
       <SiteHeader
         currentRoute={currentRoute}
         onNavigate={navigate}
-        onOpenDownload={() => setDownloadOpen(true)}
+        onOpenDownload={() => {
+          setDownloadModalMode('subscribe');
+          setDownloadOpen(true);
+        }}
       />
 
       {unsubToastEmail && (
@@ -167,11 +368,23 @@ function AppContent() {
 
       <div className="flex-1 relative z-10">
         {currentRoute === '/' && (
-          <HomePage onNavigate={navigate} onOpenDownload={() => setDownloadOpen(true)} />
+          <HomePage
+            onNavigate={navigate}
+            onOpenDownload={() => {
+              setDownloadModalMode('subscribe');
+              setDownloadOpen(true);
+            }}
+          />
         )}
         {currentRoute === '/intelligence' && <IntelligencePage onNavigate={navigate} />}
         {currentRoute === '/musica-room' && (
-          <MusicaRoomPage onNavigate={navigate} onOpenDownload={() => setDownloadOpen(true)} />
+          <MusicaRoomPage
+            onNavigate={navigate}
+            onOpenDownload={() => {
+              setDownloadModalMode('subscribe');
+              setDownloadOpen(true);
+            }}
+          />
         )}
         {currentRoute === '/community-guidelines' && (
           <CommunityGuidelinesPage onNavigate={navigate} />
@@ -184,6 +397,7 @@ function AppContent() {
       <SiteFooter currentRoute={currentRoute} onNavigate={navigate} />
       <DownloadModal
         isOpen={downloadOpen}
+        initialMode={downloadModalMode}
         onClose={() => setDownloadOpen(false)}
         onNavigate={navigate}
       />

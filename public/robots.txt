@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /hotstuff
+Disallow: /api/
+
+Sitemap: https://musica.irish/sitemap.xml

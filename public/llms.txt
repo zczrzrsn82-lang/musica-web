@@ -1,0 +1,14 @@
+# Musica
+
+> Connecting people musically and socially. Discover what your friends are listening to, express your musical identity, and experience music together.
+
+Musica is a social music discovery web application and iOS TestFlight beta built in Cork, Ireland by Rhys Kavanagh and Alannah.
+
+## Core Features & Pages
+
+- [Home](https://musica.irish/): Overview, triple-device showcase, and TestFlight download opt-in.
+- [Musica Intelligence](https://musica.irish/intelligence): AI-powered music discovery, album lore, and context-aware community safety insights.
+- [Musica Room](https://musica.irish/musica-room): Official release notes, design updates, and studio dispatches.
+- [Community Guidelines](https://musica.irish/community-guidelines): Social listening standards and safety principles.
+- [Privacy Policy](https://musica.irish/privacy): PII isolation and privacy by design.
+- [Terms of Use](https://musica.irish/terms): Platform user agreement.

@@ -8,6 +8,7 @@
 4. **Admin Privilege Protection (`admins`)**: Only the bootstrapped verified owner (`rhyskavanagh56@gmail.com` with `email_verified == true`) can create, update, or delete records in `/admins/{adminId}`. Regular users cannot self-promote or read other admins' records.
 5. **Immutability & Temporal Integrity**: `subscribedAt`, `email`, and `source` on subscribers, and `createdByUid`, `createdByEmail`, and `sentAt` on campaigns are immutable after creation. Updates must explicitly declare allowed changed fields via `affectedKeys().hasOnly(...)` and update `updatedAt == request.time`.
 6. **Verified Identity Enforcement**: Every `isAdmin()` / `isBootstrappedAdmin()` check requires `request.auth != null && request.auth.token.email_verified == true`.
+7. **Public Aggregate Counter Isolation (`newsletterStats`)**: Public landing page visitors may only `get` `/newsletterStats/public` (containing non-PII `activeCount`, `totalCount`, and `updatedAt`), never `/newsletterSubscribers`. Public writes to `/newsletterStats/public` are bounded to single-step `+/- 1` transitions with `totalCount >= activeCount` and server timestamps; authoritative reconciliation is restricted to verified admins.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads
 

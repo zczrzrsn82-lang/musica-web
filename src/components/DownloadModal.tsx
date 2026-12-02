@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
-import { ArrowUpRight, Check, CheckCircle2, Copy, Loader2, UserMinus, X } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Loader2, UserMinus, X } from 'lucide-react';
 import { ASSETS } from '../constants/assets';
 import {
   BLUEPRINT_MAX_EMAIL_LEN,
@@ -12,16 +12,25 @@ import {
 } from '../firebase';
 import { NavigateFn } from '../types/navigation';
 import { normalizeEmail, validateEmail } from '../utils/emailValidation';
+import { dispatchWelcomeEmail } from '../utils/newsletterApi';
+import { adjustPublicSubscriberStats } from '../utils/subscriberStats';
 
 interface DownloadModalProps {
   isOpen: boolean;
+  initialMode?: 'subscribe' | 'unsubscribe';
   onClose: () => void;
   onNavigate: NavigateFn;
 }
 
 const NEWSLETTER_STORAGE_KEY = 'musica_newsletter_email';
 
-export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, onNavigate }) => {
+export const DownloadModal: React.FC<DownloadModalProps> = ({
+  isOpen,
+  initialMode = 'subscribe',
+  onClose,
+  onNavigate,
+}) => {
+  const [mode, setMode] = useState<'subscribe' | 'unsubscribe'>(initialMode);
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -29,7 +38,15 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
   const [welcomeEmailSent, setWelcomeEmailSent] = useState(false);
   const [unsubscribed, setUnsubscribed] = useState(false);
   const [testflightUrl, setTestflightUrl] = useState<string>(DEFAULT_TESTFLIGHT_URL);
+  const [autoSendTestflight, setAutoSendTestflight] = useState<boolean>(true);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setMode(initialMode);
+      setError(null);
+    }
+  }, [isOpen, initialMode]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -38,9 +55,13 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
       try {
         const snap = await getDoc(doc(db, 'appSettings', 'public'));
         if (!active) return;
-        const url = snap.data()?.testflightUrl;
+        const data = snap.data();
+        const url = data?.testflightUrl;
         if (typeof url === 'string' && url.trim().startsWith('https://')) {
           setTestflightUrl(url.trim());
+        }
+        if (typeof data?.autoSendTestflight === 'boolean') {
+          setAutoSendTestflight(data.autoSendTestflight);
         }
       } catch {
         // Keep default fallback
@@ -72,6 +93,41 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
     const docPath = `newsletterSubscribers/${docId}`;
 
     try {
+      if (mode === 'unsubscribe') {
+        let updatedExisting = false;
+        try {
+          await updateDoc(docRef, {
+            status: 'unsubscribed',
+            updatedAt: serverTimestamp(),
+          });
+          updatedExisting = true;
+        } catch {
+          await setDoc(docRef, {
+            email: normalized,
+            status: 'unsubscribed',
+            source: 'newsletter-form',
+            subscribedAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+            testflightSent: false,
+          });
+        }
+        void adjustPublicSubscriberStats(updatedExisting ? 'unsubscribe' : 'new-unsubscribe');
+        setUnsubscribed(true);
+        setWelcomeEmailSent(false);
+        setSubmittedEmail(normalized);
+        setEmail('');
+        try {
+          window.localStorage.removeItem(NEWSLETTER_STORAGE_KEY);
+        } catch {
+          // Ignore storage restrictions
+        }
+        window.dispatchEvent(
+          new CustomEvent('musica:newsletter-unsubscribed', { detail: normalized })
+        );
+        return;
+      }
+
+      let createdNewSubscriber = false;
       try {
         await setDoc(docRef, {
           email: normalized,
@@ -81,28 +137,34 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
           updatedAt: serverTimestamp(),
           testflightSent: false,
         });
+        createdNewSubscriber = true;
       } catch {
         await updateDoc(docRef, {
           status: 'active',
           updatedAt: serverTimestamp(),
         });
       }
+      if (createdNewSubscriber) {
+        void adjustPublicSubscriberStats('new-subscribe');
+      }
       let autoEmailDispatched = false;
-      try {
-        const welcomeRes = await fetch('/api/newsletter/welcome', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: normalized,
-            testflightUrl,
-          }),
+      if (autoSendTestflight) {
+        const dispatch = await dispatchWelcomeEmail({
+          email: normalized,
+          testflightUrl,
+          mode: 'auto',
         });
-        if (welcomeRes.ok) {
-          const welcomeData = (await welcomeRes.json()) as { sent?: boolean };
-          autoEmailDispatched = welcomeData.sent === true;
+        autoEmailDispatched = dispatch.sent || dispatch.alreadySent;
+        if (autoEmailDispatched) {
+          try {
+            await updateDoc(docRef, {
+              testflightSent: true,
+              updatedAt: serverTimestamp(),
+            });
+          } catch {
+            // Non-blocking: email already delivered or previously sent
+          }
         }
-      } catch {
-        // Fallback cleanly if running on static host
       }
 
       setWelcomeEmailSent(autoEmailDispatched);
@@ -139,6 +201,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
         status: 'unsubscribed',
         updatedAt: serverTimestamp(),
       });
+      void adjustPublicSubscriberStats('unsubscribe');
       setUnsubscribed(true);
       try {
         window.localStorage.removeItem(NEWSLETTER_STORAGE_KEY);
@@ -218,24 +281,8 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
                   : `TestFlight unlocked (${submittedEmail})`}
               </span>
             </div>
-            <p className="text-xs text-white/75 leading-relaxed">
-              {unsubscribed
-                ? 'You have been unsubscribed from future newsletter emails. You can still open TestFlight below.'
-                : welcomeEmailSent
-                ? 'We just emailed your TestFlight link, App Store launch alert confirmation, and newsletter welcome. You can also open TestFlight right now below.'
-                : 'Tap below to open Musica in Apple TestFlight on iOS 18+. You’ll also be notified when Musica launches on the App Store.'}
-            </p>
-            <div className="pt-1 flex flex-wrap items-center gap-2">
-              <a
-                href={testflightUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] text-white text-xs font-semibold hover:opacity-95 transition whitespace-nowrap"
-              >
-                <span>Open Apple TestFlight</span>
-                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </a>
-              {!unsubscribed && (
+            {!unsubscribed && (
+              <div className="pt-1 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   disabled={submitting}
@@ -250,13 +297,15 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
                   )}
                   <span>{submitting ? 'Unsubscribing…' : 'Unsubscribe'}</span>
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-3 mb-5">
             <label htmlFor="download-email" className="block text-xs font-medium text-white/75">
-              Email for TestFlight &amp; App Store release link
+              {mode === 'unsubscribe'
+                ? 'Enter your email address to unsubscribe'
+                : 'Email for TestFlight & App Store release link'}
             </label>
             <div className="flex flex-col sm:flex-row gap-2.5">
               <input
@@ -277,12 +326,24 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
                 type="submit"
                 disabled={submitting}
                 aria-busy={submitting}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] text-white text-xs sm:text-sm font-semibold hover:opacity-95 transition-opacity whitespace-nowrap cursor-pointer disabled:opacity-75 disabled:cursor-wait"
+                className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-opacity whitespace-nowrap cursor-pointer disabled:opacity-75 disabled:cursor-wait ${
+                  mode === 'unsubscribe'
+                    ? 'border border-white/20 bg-white/10 text-white hover:bg-white/15'
+                    : 'bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] text-white hover:opacity-95'
+                }`}
               >
                 {submitting && (
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
                 )}
-                <span>{submitting ? 'Signing up…' : 'Get TestFlight'}</span>
+                <span>
+                  {submitting
+                    ? mode === 'unsubscribe'
+                      ? 'Unsubscribing…'
+                      : 'Signing up…'
+                    : mode === 'unsubscribe'
+                    ? 'Unsubscribe'
+                    : 'Get TestFlight'}
+                </span>
               </button>
             </div>
             {error && (
@@ -291,30 +352,48 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose, o
               </p>
             )}
             <p className="text-[11px] text-white/50 leading-relaxed pl-1">
-              By signing up for the download, you’ll unlock your TestFlight invite and be subscribed
-              to the Musica newsletter.{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onNavigate('/', { hash: 'newsletter' });
-                }}
-                className="text-white/70 hover:text-[#ffafd6] underline underline-offset-2 transition-colors cursor-pointer"
-              >
-                Unsubscribe anytime
-              </button>{' '}
-              ·{' '}
-              <a
-                href="/privacy"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onClose();
-                  onNavigate('/privacy');
-                }}
-                className="text-white/70 hover:text-[#ffafd6] underline underline-offset-2 transition-colors"
-              >
-                Privacy Policy
-              </a>
+              {mode === 'unsubscribe' ? (
+                <>
+                  Your email will be removed from active Musica newsletter dispatches.{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('subscribe');
+                      setError(null);
+                    }}
+                    className="text-white/70 hover:text-[#ffafd6] underline underline-offset-2 transition-colors cursor-pointer"
+                  >
+                    Back to TestFlight signup
+                  </button>
+                </>
+              ) : (
+                <>
+                  By signing up for the download, you’ll unlock your TestFlight invite and be
+                  subscribed to the Musica newsletter.{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('unsubscribe');
+                      setError(null);
+                    }}
+                    className="text-white/70 hover:text-[#ffafd6] underline underline-offset-2 transition-colors cursor-pointer"
+                  >
+                    Unsubscribe anytime
+                  </button>{' '}
+                  ·{' '}
+                  <a
+                    href="/privacy"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onClose();
+                      onNavigate('/privacy');
+                    }}
+                    className="text-white/70 hover:text-[#ffafd6] underline underline-offset-2 transition-colors"
+                  >
+                    Privacy Policy
+                  </a>
+                </>
+              )}
             </p>
           </form>
         )}

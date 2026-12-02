@@ -21,6 +21,9 @@ import {
 } from '../firebase';
 import { NavigateFn } from '../types/navigation';
 import { normalizeEmail, validateEmail } from '../utils/emailValidation';
+import { dispatchWelcomeEmail } from '../utils/newsletterApi';
+import { adjustPublicSubscriberStats } from '../utils/subscriberStats';
+import { SubscriberCount } from './SubscriberCount';
 
 interface NewsletterSectionProps {
   onNavigate: NavigateFn;
@@ -49,6 +52,7 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onNavigate
   const [unsubscribedEmail, setUnsubscribedEmail] = useState<string | null>(null);
   const [welcomeEmailSent, setWelcomeEmailSent] = useState(false);
   const [testflightUrl, setTestflightUrl] = useState<string>(DEFAULT_TESTFLIGHT_URL);
+  const [autoSendTestflight, setAutoSendTestflight] = useState<boolean>(true);
   const [copiedTf, setCopiedTf] = useState(false);
 
   // Subtle viewport entrance trigger (immediately visible for zero-latency accessibility, animates smoothly on scroll)
@@ -78,9 +82,13 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onNavigate
       try {
         const snap = await getDoc(doc(db, 'appSettings', 'public'));
         if (!active) return;
-        const url = snap.data()?.testflightUrl;
+        const data = snap.data();
+        const url = data?.testflightUrl;
         if (typeof url === 'string' && url.trim().startsWith('https://')) {
           setTestflightUrl(url.trim());
+        }
+        if (typeof data?.autoSendTestflight === 'boolean') {
+          setAutoSendTestflight(data.autoSendTestflight);
         }
       } catch {
         // Keep DEFAULT_TESTFLIGHT_URL fallback
@@ -108,11 +116,13 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onNavigate
     setSubmitting(true);
 
     try {
+      let updatedExistingSubscriber = false;
       try {
         await updateDoc(docRef, {
           status: 'unsubscribed',
           updatedAt: serverTimestamp(),
         });
+        updatedExistingSubscriber = true;
       } catch {
         // If no deterministic record existed yet, record an explicit unsubscribed entry
         await setDoc(docRef, {
@@ -124,6 +134,9 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onNavigate
           testflightSent: false,
         });
       }
+      void adjustPublicSubscriberStats(
+        updatedExistingSubscriber ? 'unsubscribe' : 'new-unsubscribe'
+      );
 
       setMode('unsubscribe');
       setUnsubscribedEmail(normalized);
@@ -239,6 +252,8 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onNavigate
     const docPath = `newsletterSubscribers/${docId}`;
 
     try {
+      let createdNewSubscriber = false;
+      const wasLocallyUnsubscribed = unsubscribedEmail === normalized;
       try {
         await setDoc(docRef, {
           email: normalized,
@@ -248,6 +263,7 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onNavigate
           updatedAt: serverTimestamp(),
           testflightSent: false,
         });
+        createdNewSubscriber = true;
       } catch {
         // Reactivate existing subscriber document if already created previously
         await updateDoc(docRef, {
@@ -255,23 +271,30 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onNavigate
           updatedAt: serverTimestamp(),
         });
       }
+      if (createdNewSubscriber) {
+        void adjustPublicSubscriberStats('new-subscribe');
+      } else if (wasLocallyUnsubscribed) {
+        void adjustPublicSubscriberStats('resubscribe');
+      }
 
       let autoEmailDispatched = false;
-      try {
-        const welcomeRes = await fetch('/api/newsletter/welcome', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: normalized,
-            testflightUrl,
-          }),
+      if (autoSendTestflight) {
+        const dispatch = await dispatchWelcomeEmail({
+          email: normalized,
+          testflightUrl,
+          mode: 'auto',
         });
-        if (welcomeRes.ok) {
-          const welcomeData = (await welcomeRes.json()) as { sent?: boolean };
-          autoEmailDispatched = welcomeData.sent === true;
+        autoEmailDispatched = dispatch.sent || dispatch.alreadySent;
+        if (autoEmailDispatched) {
+          try {
+            await updateDoc(docRef, {
+              testflightSent: true,
+              updatedAt: serverTimestamp(),
+            });
+          } catch {
+            // Non-blocking: email already delivered or previously sent
+          }
         }
-      } catch {
-        // Static hosting or offline fallback — user still gets instant TestFlight unlock on screen
       }
 
       setHasBlurred(false);
@@ -380,6 +403,8 @@ export const NewsletterSection: React.FC<NewsletterSectionProps> = ({ onNavigate
                   </p>
                 </div>
               </div>
+
+              <SubscriberCount variant="newsletter" />
 
               {/* Clean unboxed editorial highlights */}
               <div

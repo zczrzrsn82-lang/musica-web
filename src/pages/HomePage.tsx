@@ -3,7 +3,6 @@ import { ASSETS } from '../constants/assets';
 import { AdSenseBanner } from '../components/AdSenseBanner';
 import { DeviceImageCard } from '../components/DeviceImageCard';
 import { LiveAtmosphereSection } from '../components/LiveAtmosphereSection';
-import { NewsletterSection } from '../components/NewsletterSection';
 import { NavigateFn } from '../types/navigation';
 
 interface HomePageProps {
@@ -386,6 +385,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
                   <div className="relative scroll-mt-20 z-10 w-44 h-44 sm:w-56 sm:h-56 rounded-[36px] sm:rounded-[44px] overflow-hidden device-hero-shadow border border-white/20 transform hover:scale-105 transition-transform duration-500">
                     <img
                       alt="Musica Launch Logo"
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover block"
                       src={ASSETS.logo}
@@ -428,9 +429,6 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
             </div>
           </div>
         </section>
-
-        {/* NEWSLETTER SUBSCRIPTION */}
-        <NewsletterSection onNavigate={onNavigate} />
       </main>
   );
 };

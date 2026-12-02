@@ -6,6 +6,7 @@ import nodemailer, { type Transporter } from 'nodemailer';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
+import { verifyMusicaAdminBearerHeader } from './src/utils/verifyFirebaseAdminJwt';
 import {
   buildMusicaWelcomeEmail,
   DEFAULT_PUBLIC_TESTFLIGHT_URL,
@@ -23,11 +24,17 @@ const SAFE_APPLE_TESTFLIGHT_PATTERN =
 const SAFE_ORIGIN_HOST_PATTERN =
   /^(localhost|127\.0\.0\.1|([a-z0-9-]+\.)*musica\.irish|([a-z0-9-]+\.)+run\.app|([a-z0-9-]+\.)+workers\.dev)(:\d+)?$/i;
 
-const EMAIL_COOLDOWN_MS = 10 * 60 * 1000; // 1 welcome email per address per 10 min
+const EMAIL_COOLDOWN_MS = 30 * 1000; // 1 welcome email per address per 30 seconds
 const IP_WINDOW_MS = 15 * 60 * 1000; // 15 min window per IP
-const IP_MAX_REQUESTS = 10;
+const IP_MAX_REQUESTS = 30;
+const ALLOWED_PUBLIC_API_ORIGINS = new Set([
+  'https://musica.irish',
+  'https://www.musica.irish',
+]);
 
 const recentEmailSends = new Map<string, number>();
+const sentAutoWelcomeEmails = new Set<string>();
+const inFlightWelcomeEmails = new Set<string>();
 const ipRequestTimestamps = new Map<string, number[]>();
 
 const ADSENSE_CLIENT_PATTERN = /^ca-pub-\d{10,20}$/;
@@ -107,6 +114,37 @@ async function getActiveAdSenseClientId(forceRefresh = false): Promise<string | 
 
 let cachedTransporter: Transporter | null = null;
 let cachedTransporterKey = '';
+
+function getResendConfig(): {
+  apiKey: string;
+  fromHeader: string;
+  fromEmail: string;
+  replyTo: string;
+} {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  const replyToRaw = (process.env.EMAIL_REPLY_TO || 'support.musica@gmail.com').trim();
+  const replyTo = EMAIL_PATTERN.test(replyToRaw) ? replyToRaw : 'support.musica@gmail.com';
+  const rawFrom = (process.env.EMAIL_FROM || 'Musica <newletter@musica.irish>')
+    .replace(/[\r\n]/g, '')
+    .trim();
+
+  let fromName = 'Musica';
+  let fromEmail = 'newletter@musica.irish';
+  const angleMatch = rawFrom.match(/^([^<>]{1,80})<\s*([^<>\s]+@[^<>\s]+)\s*>$/);
+  if (angleMatch) {
+    fromName = angleMatch[1].replace(/["]/g, '').trim() || 'Musica';
+    fromEmail = angleMatch[2].trim();
+  } else if (EMAIL_PATTERN.test(rawFrom)) {
+    fromEmail = rawFrom;
+  }
+
+  return {
+    apiKey,
+    fromHeader: `${fromName} <${fromEmail}>`,
+    fromEmail,
+    replyTo,
+  };
+}
 
 function getSmtpConfig(): {
   user: string;
@@ -251,13 +289,138 @@ async function startServer(): Promise<void> {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '4kb' }));
 
-  app.get('/api/newsletter/status', (_req: Request, res: Response) => {
-    const { user, pass } = getSmtpConfig();
+  app.use('/api/newsletter', (req: Request, res: Response, next) => {
+    const origin = req.get('origin');
+    if (origin && ALLOWED_PUBLIC_API_ORIGINS.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      if (req.method === 'OPTIONS') {
+        res.status(204).end();
+        return;
+      }
+    }
+    next();
+  });
+
+  app.get('/api/newsletter/status', async (req: Request, res: Response) => {
+    const resend = getResendConfig();
+    if (resend.apiKey) {
+      if (req.query.verify !== '1') {
+        res.json({
+          configured: true,
+          provider: 'resend',
+          senderEmail: resend.fromEmail,
+        });
+        return;
+      }
+      try {
+        const apiRes = await fetch('https://api.resend.com/domains', {
+          headers: {
+            Authorization: `Bearer ${resend.apiKey}`,
+            Accept: 'application/json',
+          },
+          signal: AbortSignal.timeout(5000),
+        });
+        if (apiRes.ok) {
+          res.json({
+            configured: true,
+            verified: true,
+            provider: 'resend',
+            senderEmail: resend.fromEmail,
+            replyTo: resend.replyTo,
+          });
+          return;
+        }
+        let hint = 'Resend API key was rejected. Check RESEND_API_KEY.';
+        try {
+          const errData = (await apiRes.json()) as { name?: string; message?: string };
+          if (
+            errData.name === 'restricted_api_key' ||
+            (typeof errData.message === 'string' &&
+              errData.message.toLowerCase().includes('restricted to only send emails'))
+          ) {
+            res.json({
+              configured: true,
+              verified: true,
+              provider: 'resend',
+              senderEmail: resend.fromEmail,
+              replyTo: resend.replyTo,
+            });
+            return;
+          }
+          if (typeof errData.message === 'string' && errData.message.trim()) {
+            hint = errData.message.trim();
+          }
+        } catch {
+          // Keep default hint
+        }
+        res.json({
+          configured: true,
+          verified: false,
+          provider: 'resend',
+          senderEmail: resend.fromEmail,
+          hint,
+        });
+        return;
+      } catch {
+        res.json({
+          configured: true,
+          verified: false,
+          provider: 'resend',
+          senderEmail: resend.fromEmail,
+          hint: 'Could not reach Resend API right now.',
+        });
+        return;
+      }
+    }
+
+    const { user, pass, host, port } = getSmtpConfig();
     const configured = Boolean(user && pass);
-    res.json({
-      configured,
-      senderEmail: configured ? user : null,
-    });
+    if (!configured || req.query.verify !== '1') {
+      res.json({
+        configured,
+        senderEmail: configured ? user : null,
+      });
+      return;
+    }
+
+    const transporter = getTransporter();
+    if (!transporter) {
+      res.json({ configured: false, verified: false, senderEmail: null });
+      return;
+    }
+
+    try {
+      await transporter.verify();
+      res.json({
+        configured: true,
+        verified: true,
+        senderEmail: user,
+        host: host || 'gmail',
+        port: port || 465,
+      });
+    } catch (err) {
+      const e = err as { code?: string; responseCode?: number; message?: string };
+      console.error(
+        'SMTP verification failed:',
+        e.code || 'UNKNOWN',
+        e.responseCode || '',
+        e.message || ''
+      );
+      res.json({
+        configured: true,
+        verified: false,
+        senderEmail: user,
+        errorCode: e.code || 'SMTP_ERROR',
+        responseCode: e.responseCode ?? null,
+        hint:
+          e.responseCode === 535 || e.code === 'EAUTH'
+            ? 'Gmail rejected the login. Make sure 2-Step Verification is ON for support.musica@gmail.com and SMTP_APP_PASSWORD is a 16-character Google App Password (not your normal Gmail password).'
+            : 'Could not reach the Gmail SMTP server from this environment.',
+      });
+    }
   });
 
   app.post('/api/newsletter/welcome', async (req: Request, res: Response) => {
@@ -274,10 +437,22 @@ async function startServer(): Promise<void> {
       return;
     }
 
+    const resend = getResendConfig();
     const smtp = getSmtpConfig();
-    const transporter = getTransporter();
-    if (!transporter) {
+    const transporter = resend.apiKey ? null : getTransporter();
+    if (!resend.apiKey && !transporter) {
       res.status(200).json({ sent: false, configured: false });
+      return;
+    }
+
+    const requestedMode =
+      body?.mode === 'test' || body?.mode === 'resend' ? body.mode : 'auto';
+    const isManualResend =
+      requestedMode !== 'auto' &&
+      (await verifyMusicaAdminBearerHeader(req.get('authorization'), firebaseProjectId)) !== null;
+
+    if (!isManualResend && (sentAutoWelcomeEmails.has(rawEmail) || inFlightWelcomeEmails.has(rawEmail))) {
+      res.status(200).json({ sent: false, alreadySent: true, configured: true });
       return;
     }
 
@@ -285,7 +460,13 @@ async function startServer(): Promise<void> {
     const ip = getClientIp(req);
     const limitReason = isRateLimited(ip, rawEmail, now);
     if (limitReason) {
-      res.status(200).json({ sent: false, configured: true, rateLimited: true });
+      res.status(200).json({
+        sent: false,
+        alreadySent: false,
+        configured: true,
+        rateLimited: true,
+        error: limitReason,
+      });
       return;
     }
 
@@ -297,27 +478,82 @@ async function startServer(): Promise<void> {
       siteOrigin,
     });
 
+    inFlightWelcomeEmails.add(rawEmail);
     try {
-      await transporter.sendMail({
-        from: `${smtp.fromName} <${smtp.user}>`,
-        to: rawEmail,
-        replyTo: `${smtp.fromName} <${smtp.user}>`,
-        subject: emailContent.subject,
-        text: emailContent.text,
-        html: emailContent.html,
-        headers: {
-          'List-Unsubscribe': `<${emailContent.unsubscribeUrl}>`,
-        },
-      });
-      recentEmailSends.set(rawEmail, now);
-      res.status(200).json({ sent: true, configured: true });
+      if (resend.apiKey) {
+        const resendRes = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${resend.apiKey}`,
+            'Content-Type': 'application/json',
+            'Idempotency-Key': isManualResend
+              ? `musica-manual-${encodeURIComponent(rawEmail)}-${Math.floor(now / 1000)}`
+              : `musica-welcome-${encodeURIComponent(rawEmail)}`,
+          },
+          body: JSON.stringify({
+            from: resend.fromHeader,
+            to: [rawEmail],
+            reply_to: resend.replyTo,
+            subject: emailContent.subject,
+            text: emailContent.text,
+            html: emailContent.html,
+            headers: {
+              'List-Unsubscribe': `<${emailContent.unsubscribeUrl}>`,
+            },
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!resendRes.ok) {
+          let errMsg = 'Resend API rejected the welcome email.';
+          try {
+            const errBody = (await resendRes.json()) as { message?: string };
+            if (typeof errBody.message === 'string' && errBody.message.trim()) {
+              errMsg = errBody.message.trim();
+            }
+          } catch {
+            // Keep default error
+          }
+          res.status(502).json({
+            sent: false,
+            alreadySent: false,
+            configured: true,
+            provider: 'resend',
+            error: errMsg,
+          });
+          return;
+        }
+        recentEmailSends.set(rawEmail, now);
+        sentAutoWelcomeEmails.add(rawEmail);
+        res.status(200).json({ sent: true, alreadySent: false, configured: true, provider: 'resend' });
+        return;
+      }
+
+      if (transporter) {
+        await transporter.sendMail({
+          from: `${smtp.fromName} <${smtp.user}>`,
+          to: rawEmail,
+          replyTo: `${smtp.fromName} <${smtp.user}>`,
+          subject: emailContent.subject,
+          text: emailContent.text,
+          html: emailContent.html,
+          headers: {
+            'List-Unsubscribe': `<${emailContent.unsubscribeUrl}>`,
+          },
+        });
+        recentEmailSends.set(rawEmail, now);
+        sentAutoWelcomeEmails.add(rawEmail);
+        res.status(200).json({ sent: true, alreadySent: false, configured: true, provider: 'smtp' });
+      }
     } catch (err) {
-      console.error('Failed to send Musica welcome email:', err instanceof Error ? err.message : 'SMTP error');
+      console.error('Failed to send Musica welcome email:', err instanceof Error ? err.message : 'Email error');
       res.status(502).json({
         sent: false,
+        alreadySent: false,
         configured: true,
-        error: 'Could not dispatch welcome email via SMTP right now.',
+        error: 'Could not dispatch welcome email right now.',
       });
+    } finally {
+      inFlightWelcomeEmails.delete(rawEmail);
     }
   });
 

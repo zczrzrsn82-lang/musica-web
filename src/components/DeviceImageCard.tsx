@@ -38,6 +38,8 @@ export const DeviceImageCard: React.FC<DeviceImageCardProps> = ({
     <img
       src={src}
       alt={alt}
+      loading="lazy"
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
       className={imgClassName}

@@ -75,6 +75,11 @@ import {
   sendNewsletterViaGmail,
   sendTestflightWelcomeViaGmail,
 } from '../utils/gmailSender';
+import {
+  dispatchWelcomeEmail,
+  fetchNewsletterServerStatus,
+} from '../utils/newsletterApi';
+import { syncAuthoritativeSubscriberStats } from '../utils/subscriberStats';
 
 interface AdminPageProps {
   onNavigate: NavigateFn;
@@ -284,11 +289,17 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [sendingTestflightId, setSendingTestflightId] = useState<string | null>(null);
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
   const [serverAutoSender, setServerAutoSender] = useState<{
     checked: boolean;
     configured: boolean;
+    verified: boolean;
     senderEmail: string | null;
-  }>({ checked: false, configured: false, senderEmail: null });
+    provider?: string | null;
+    runtime?: string | null;
+    staticHost: boolean;
+    hint?: string;
+  }>({ checked: false, configured: false, verified: false, senderEmail: null, staticHost: false });
   const inFlightTestflightIdsRef = useRef<Set<string>>(new Set());
 
   // Musica Room post composer state
@@ -404,6 +415,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
 
         deduped.sort((a, b) => Date.parse(b.subscribedAt) - Date.parse(a.subscribedAt));
         setSubscribers(deduped);
+
+        // Keep public non-PII subscriber count synced with authoritative Firestore records
+        const authoritativeActiveCount = deduped.filter((item) => item.status === 'active').length;
+        void syncAuthoritativeSubscriberStats(authoritativeActiveCount, deduped.length);
 
         // Quietly mark any stale duplicate legacy docs as unsubscribed in Firestore
         for (const legacyId of staleLegacyIdsToUnsubscribe) {
@@ -584,32 +599,23 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     setSelectedIds((prev) => prev.filter((id) => validSet.has(id)));
   }, [subscribers]);
 
-  // Check whether 24/7 server-side SMTP auto-sending is configured via environment secrets
+  // Check whether 24/7 server-side SMTP auto-sending is configured & verified
   useEffect(() => {
     if (!authReady || !user || !isAdmin) return;
     let active = true;
     const checkServerSender = async () => {
-      try {
-        const res = await fetch('/api/newsletter/status');
-        if (!active) return;
-        if (res.ok) {
-          const data = (await res.json()) as {
-            configured?: boolean;
-            senderEmail?: string | null;
-          };
-          setServerAutoSender({
-            checked: true,
-            configured: data.configured === true,
-            senderEmail: typeof data.senderEmail === 'string' ? data.senderEmail : null,
-          });
-          return;
-        }
-      } catch {
-        // Static build without backend API
-      }
-      if (active) {
-        setServerAutoSender({ checked: true, configured: false, senderEmail: null });
-      }
+      const status = await fetchNewsletterServerStatus(true);
+      if (!active) return;
+      setServerAutoSender({
+        checked: true,
+        configured: status.configured,
+        verified: status.verified,
+        senderEmail: status.senderEmail,
+        provider: status.provider,
+        runtime: status.runtime,
+        staticHost: status.staticHost,
+        hint: status.hint,
+      });
     };
     void checkServerSender();
     return () => {
@@ -617,18 +623,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     };
   }, [authReady, user, isAdmin]);
 
-  // Auto-dispatch TestFlight welcome emails via Gmail when support.musica@gmail.com is connected
-  // (Skipped automatically when 24/7 server SMTP auto-sender is active to prevent duplicate emails)
+  // Auto-dispatch TestFlight welcome emails for any pending active subscriber (testflightSent === false)
+  // Uses verified 24/7 server SMTP first, or falls back to connected support.musica@gmail.com OAuth on static hosts.
   useEffect(() => {
-    if (
-      !authReady ||
-      !user ||
-      !isAdmin ||
-      !autoSendTestflight ||
-      serverAutoSender.configured ||
-      !isAllowedGmailSender ||
-      !gmailAccessToken
-    ) {
+    if (!authReady || !user || !isAdmin || !autoSendTestflight || !serverAutoSender.checked) {
+      return;
+    }
+
+    const canUseServerSmtp = serverAutoSender.verified;
+    const canUseGmailOAuth = Boolean(isAllowedGmailSender && gmailAccessToken);
+    if (!canUseServerSmtp && !canUseGmailOAuth) {
       return;
     }
 
@@ -649,20 +653,33 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         if (cancelled) break;
         inFlightTestflightIdsRef.current.add(subscriber.id);
         try {
-          const res = await sendTestflightWelcomeViaGmail({
-            accessToken: gmailAccessToken,
-            senderEmail: NEWSLETTER_SENDER_EMAIL,
-            recipientEmail: subscriber.email,
-            testflightUrl,
-          });
+          let deliveredOrAlreadySent = false;
+          let wasAlreadySent = false;
 
-          if (res.authExpired) {
-            clearGmailToken();
-            inFlightTestflightIdsRef.current.delete(subscriber.id);
-            break;
+          if (canUseServerSmtp) {
+            const dispatch = await dispatchWelcomeEmail({
+              email: subscriber.email,
+              testflightUrl,
+              mode: 'auto',
+            });
+            deliveredOrAlreadySent = dispatch.sent || dispatch.alreadySent;
+            wasAlreadySent = dispatch.alreadySent;
+          } else if (canUseGmailOAuth && gmailAccessToken) {
+            const res = await sendTestflightWelcomeViaGmail({
+              accessToken: gmailAccessToken,
+              senderEmail: NEWSLETTER_SENDER_EMAIL,
+              recipientEmail: subscriber.email,
+              testflightUrl,
+            });
+            if (res.authExpired) {
+              clearGmailToken();
+              inFlightTestflightIdsRef.current.delete(subscriber.id);
+              break;
+            }
+            deliveredOrAlreadySent = res.delivered > 0;
           }
 
-          if (res.delivered > 0) {
+          if (deliveredOrAlreadySent) {
             const docPath = `newsletterSubscribers/${subscriber.id}`;
             try {
               await updateDoc(doc(db, 'newsletterSubscribers', subscriber.id), {
@@ -677,10 +694,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                 // Ignore transient update error
               }
             }
-            showToast(
-              'success',
-              `Auto-sent Musica TestFlight link to ${subscriber.email}.`
-            );
+            if (!wasAlreadySent) {
+              showToast('success', `Auto-sent Musica TestFlight welcome email to ${subscriber.email}.`);
+            }
           } else {
             inFlightTestflightIdsRef.current.delete(subscriber.id);
           }
@@ -700,7 +716,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     user,
     isAdmin,
     autoSendTestflight,
-    serverAutoSender.configured,
+    serverAutoSender.checked,
+    serverAutoSender.verified,
     isAllowedGmailSender,
     gmailAccessToken,
     subscribers,
@@ -975,30 +992,87 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     }
   };
 
+  const handleSendTestWelcomeToSelf = async () => {
+    if (!user?.email || !isAdmin) return;
+    setSendingTestEmail(true);
+    try {
+      const idToken = await user.getIdToken();
+      const dispatch = await dispatchWelcomeEmail({
+        email: user.email,
+        testflightUrl,
+        mode: 'test',
+        idToken,
+      });
+      if (dispatch.sent) {
+        showToast(
+          'success',
+          `Sent a live test welcome email to ${user.email}. Check your inbox (and spam folder).`
+        );
+      } else if (dispatch.rateLimited) {
+        showToast('info', 'A test email was just sent to your address—wait 30 seconds and try again.');
+      } else {
+        showToast(
+          'error',
+          dispatch.error || 'Could not send test welcome email right now.'
+        );
+      }
+    } finally {
+      setSendingTestEmail(false);
+    }
+  };
+
   const handleSendTestflightToSubscriber = async (subscriber: Subscriber) => {
     if (!user || !isAdmin) return;
-    if (!isAllowedGmailSender || !gmailAccessToken) {
+
+    const canUseServerSmtp = serverAutoSender.verified;
+    const canUseGmailOAuth = Boolean(isAllowedGmailSender && gmailAccessToken);
+
+    if (!canUseServerSmtp && !canUseGmailOAuth) {
       showToast(
         'error',
-        `Connect ${NEWSLETTER_SENDER_EMAIL} first to send the TestFlight welcome email.`
+        serverAutoSender.staticHost
+          ? `Deploy the Cloudflare Worker with RESEND_API_KEY configured, or connect ${NEWSLETTER_SENDER_EMAIL} above.`
+          : `Connect ${NEWSLETTER_SENDER_EMAIL} first to send the TestFlight welcome email.`
       );
       return;
     }
 
     setSendingTestflightId(subscriber.id);
     try {
-      const result = await sendTestflightWelcomeViaGmail({
-        accessToken: gmailAccessToken,
-        senderEmail: NEWSLETTER_SENDER_EMAIL,
-        recipientEmail: subscriber.email,
-        testflightUrl,
-      });
+      let delivered = false;
+      let errMsg: string | null = null;
 
-      if (result.authExpired) {
-        clearGmailToken();
+      if (canUseServerSmtp) {
+        const idToken = await user.getIdToken();
+        const dispatch = await dispatchWelcomeEmail({
+          email: subscriber.email,
+          testflightUrl,
+          mode: 'resend',
+          idToken,
+        });
+        delivered = dispatch.sent || dispatch.alreadySent;
+        if (!delivered) {
+          errMsg = dispatch.rateLimited
+            ? 'Welcome email was just sent to this address—wait 30 seconds before resending.'
+            : dispatch.error || 'Email worker could not send the email right now.';
+        }
+      } else if (gmailAccessToken) {
+        const result = await sendTestflightWelcomeViaGmail({
+          accessToken: gmailAccessToken,
+          senderEmail: NEWSLETTER_SENDER_EMAIL,
+          recipientEmail: subscriber.email,
+          testflightUrl,
+        });
+        if (result.authExpired) {
+          clearGmailToken();
+        }
+        delivered = result.delivered > 0;
+        if (!delivered) {
+          errMsg = result.errors[0] || 'Could not send TestFlight email via Gmail.';
+        }
       }
 
-      if (result.delivered > 0) {
+      if (delivered) {
         const docPath = `newsletterSubscribers/${subscriber.id}`;
         try {
           await updateDoc(doc(db, 'newsletterSubscribers', subscriber.id), {
@@ -1011,10 +1085,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         }
         showToast('success', `Sent TestFlight invite email to ${subscriber.email}.`);
       } else {
-        showToast(
-          'error',
-          result.errors[0] || 'Could not send TestFlight email via Gmail.'
-        );
+        showToast('error', errMsg || 'Could not send TestFlight email.');
       }
     } catch (err) {
       showToast(
@@ -1811,23 +1882,44 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                   </div>
                   <p className="text-xs text-white/65 leading-relaxed max-w-2xl">
                     New subscribers immediately unlock this TestFlight link on signup.{' '}
-                    {serverAutoSender.checked && serverAutoSender.configured ? (
+                    {serverAutoSender.checked && serverAutoSender.verified ? (
                       <>
-                        Automatic 24/7 server welcome emails are active from{' '}
+                        24/7 automatic welcome emails are{' '}
+                        <span className="text-emerald-300 font-semibold">verified &amp; active</span>{' '}
+                        {serverAutoSender.runtime === 'cloudflare-worker' ? 'on Cloudflare ' : ''}
+                        from{' '}
                         <span className="text-emerald-300 font-medium">
                           {serverAutoSender.senderEmail}
                         </span>
                         .
                       </>
+                    ) : serverAutoSender.checked && serverAutoSender.configured ? (
+                      <span className="text-amber-300">
+                        Email credentials are set for {serverAutoSender.senderEmail}, but
+                        verification failed:{' '}
+                        {serverAutoSender.hint || 'Check RESEND_API_KEY in Cloudflare Workers Secrets.'}
+                      </span>
+                    ) : serverAutoSender.checked && serverAutoSender.staticHost ? (
+                      <span className="text-amber-200/90">
+                        Cloudflare Worker email route is not deployed yet on this host. Deploy with{' '}
+                        <span className="font-mono text-white">npm run deploy:cf</span> after
+                        setting <span className="font-mono text-white">RESEND_API_KEY</span>, or
+                        connect{' '}
+                        <span className="text-white font-medium">{NEWSLETTER_SENDER_EMAIL}</span>{' '}
+                        to auto-send pending signups.
+                      </span>
+                    ) : serverAutoSender.checked && !serverAutoSender.configured ? (
+                      <span className="text-amber-200/90">
+                        {serverAutoSender.hint ||
+                          'Add RESEND_API_KEY via `npx wrangler secret put RESEND_API_KEY` to activate 24/7 automatic welcome emails on Cloudflare.'}
+                      </span>
                     ) : (
                       <>
-                        Add <span className="font-mono text-white/85">SMTP_USER</span> and{' '}
-                        <span className="font-mono text-white/85">SMTP_APP_PASSWORD</span> in
-                        Settings &rarr; Secrets for 24/7 automatic welcome emails, or connect{' '}
+                        Checking automatic email status for{' '}
                         <span className="text-white/90 font-medium">
                           {NEWSLETTER_SENDER_EMAIL}
-                        </span>{' '}
-                        below.
+                        </span>
+                        …
                       </>
                     )}
                   </p>
@@ -1854,6 +1946,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                     />
                     {autoSendTestflight ? 'Auto-Send TestFlight: ON' : 'Auto-Send TestFlight: OFF'}
                   </button>
+
+                  {serverAutoSender.verified && user?.email && (
+                    <button
+                      type="button"
+                      disabled={sendingTestEmail}
+                      onClick={() => void handleSendTestWelcomeToSelf()}
+                      className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/12 transition cursor-pointer disabled:opacity-60"
+                    >
+                      <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                      {sendingTestEmail ? 'Sending Test…' : 'Send Test Email'}
+                    </button>
+                  )}
 
                   {(!isAllowedGmailSender || !gmailAccessToken) && (
                     <button

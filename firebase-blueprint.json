@@ -40,6 +40,27 @@
       },
       "required": ["email", "status", "source", "subscribedAt", "updatedAt"]
     },
+    "NewsletterStats": {
+      "title": "Public Newsletter Subscriber Stats",
+      "description": "Publicly readable non-PII aggregate count of Musica newsletter subscribers synced from newsletterSubscribers.",
+      "type": "object",
+      "properties": {
+        "activeCount": {
+          "type": "integer",
+          "description": "Total number of currently active Musica newsletter subscribers."
+        },
+        "totalCount": {
+          "type": "integer",
+          "description": "Total number of deduplicated newsletter subscriber records (active and unsubscribed)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when subscriber stats were last updated."
+        }
+      },
+      "required": ["activeCount", "totalCount", "updatedAt"]
+    },
     "AppSettings": {
       "title": "Public App Settings",
       "description": "Publicly readable application settings such as the live iOS TestFlight invite URL and auto-send preference.",
@@ -362,6 +383,10 @@
     "/adSettings/{settingId}": {
       "schema": { "$ref": "#/entities/AdSettings" },
       "description": "Collection storing public non-PII Google AdSense monetization config. Public get on document 'public' only; writes restricted strictly to verified admins."
+    },
+    "/newsletterStats/{statsId}": {
+      "schema": { "$ref": "#/entities/NewsletterStats" },
+      "description": "Collection storing the public non-PII aggregate subscriber count in document 'public'. Public get on 'public' only; bounded +/-1 updates on signup/unsubscribe and authoritative reconciliation by verified admins."
     }
   }
 }

@@ -82,6 +82,19 @@ service cloud.firestore {
         && (!('testflightSent' in data) || data.testflightSent is bool);
     }
 
+    function isValidNewsletterStats(data) {
+      return data.keys().hasAll(['activeCount', 'totalCount', 'updatedAt'])
+        && data.keys().hasOnly(['activeCount', 'totalCount', 'updatedAt'])
+        && data.activeCount is int
+        && data.activeCount >= 0
+        && data.activeCount <= 10000000
+        && data.totalCount is int
+        && data.totalCount >= 0
+        && data.totalCount <= 10000000
+        && data.totalCount >= data.activeCount
+        && data.updatedAt is timestamp;
+    }
+
     function isValidAppSettings(data) {
       return data.keys().hasAll([
           'testflightUrl',
@@ -305,6 +318,13 @@ service cloud.firestore {
           )
           ||
           (
+            incoming().diff(existing()).affectedKeys().hasOnly(['testflightSent', 'updatedAt'])
+            && existing().status == 'active'
+            && incoming().status == 'active'
+            && incoming().testflightSent == true
+          )
+          ||
+          (
             isVerifiedUser()
             && isAdmin()
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'testflightSent'])
@@ -312,6 +332,60 @@ service cloud.firestore {
         );
 
       allow delete: if isVerifiedUser() && isValidId(subscriberId) && isAdmin();
+    }
+
+    // =========================================================================
+    // Collection: /newsletterStats/{statsId}
+    // =========================================================================
+    match /newsletterStats/{statsId} {
+      // Only the non-PII 'public' aggregate count document is publicly readable by ID
+      allow get: if statsId == 'public' || (isVerifiedUser() && isValidId(statsId) && isAdmin());
+      allow list: if isVerifiedUser() && isAdmin();
+
+      // Admin may seed exact counts; public signup may initialize 1/1 (or 0/1 on direct unsubscribe)
+      allow create: if statsId == 'public'
+        && isValidNewsletterStats(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          (isVerifiedUser() && isAdmin())
+          || (incoming().activeCount == 1 && incoming().totalCount == 1)
+          || (incoming().activeCount == 0 && incoming().totalCount == 1)
+        );
+
+      // Action-based update:
+      // 1) Public single-step counter increment (+1 active, +1 total) on new newsletter signup
+      // 2) Public single-step counter reactivation (+1 active, +0 total) on resubscribe
+      // 3) Public single-step counter decrement (-1 active, +0 total) on unsubscribe
+      // 4) Verified admin authoritative reconciliation from /newsletterSubscribers
+      allow update: if statsId == 'public'
+        && isValidNewsletterStats(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'activeCount',
+          'totalCount',
+          'updatedAt'
+        ])
+        && (
+          (
+            incoming().activeCount == existing().activeCount + 1
+            && incoming().totalCount == existing().totalCount + 1
+          )
+          || (
+            incoming().activeCount == existing().activeCount + 1
+            && incoming().totalCount == existing().totalCount
+          )
+          || (
+            existing().activeCount > 0
+            && incoming().activeCount == existing().activeCount - 1
+            && incoming().totalCount == existing().totalCount
+          )
+          || (
+            isVerifiedUser()
+            && isAdmin()
+          )
+        );
+
+      allow delete: if isVerifiedUser() && statsId == 'public' && isAdmin();
     }
 
     // =========================================================================
