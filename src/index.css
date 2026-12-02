@@ -109,12 +109,14 @@
 
 /* Weather Animations for Live Atmosphere Viewport */
 @keyframes sunSpinPulse {
-  0% { transform: rotate(0deg) scale(1); filter: drop-shadow(0 0 25px rgba(255, 175, 55, 0.6)); }
-  50% { transform: rotate(180deg) scale(1.08); filter: drop-shadow(0 0 45px rgba(255, 130, 45, 0.9)); }
-  100% { transform: rotate(360deg) scale(1); filter: drop-shadow(0 0 25px rgba(255, 175, 55, 0.6)); }
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.08); }
+  100% { transform: rotate(360deg) scale(1); }
 }
 .anim-sun {
   animation: sunSpinPulse 18s linear infinite;
+  filter: drop-shadow(0 0 28px rgba(255, 165, 50, 0.7));
+  will-change: transform;
 }
 
 @keyframes cloudDrift1 {
@@ -281,3 +283,13 @@
   }
 }
 
+/* Skip offscreen layout/paint for below-the-fold sections */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 700px;
+}
+
+/* Pause decorative animations when scrolled out of viewport */
+[data-paused="true"] * {
+  animation-play-state: paused !important;
+}

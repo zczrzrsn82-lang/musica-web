@@ -3,27 +3,38 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 import { AdConsentBanner } from './components/AdConsentBanner';
-import { DownloadModal } from './components/DownloadModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
-import { FirebaseProvider, useFirebase } from './context/FirebaseContext';
-import { AdminPage } from './pages/AdminPage';
-import { CommunityGuidelinesPage } from './pages/CommunityGuidelinesPage';
 import { HomePage } from './pages/HomePage';
-import { IntelligencePage } from './pages/IntelligencePage';
-import { MusicaRoomPage } from './pages/MusicaRoomPage';
-import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
-import { TermsOfUsePage } from './pages/TermsOfUsePage';
-import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
-import { BLUEPRINT_MAX_EMAIL_LEN, db, emailToSubscriberDocId } from './firebase';
 import { NavigateOptions, RoutePath, ROUTE_SEO } from './types/navigation';
 import { loadAdSenseConfigFromFirestore } from './utils/adSense';
 import { normalizeEmail, validateEmail } from './utils/emailValidation';
-import { adjustPublicSubscriberStats } from './utils/subscriberStats';
+
+const AdminRoute = lazy(() => import('./pages/AdminRoute'));
+const CommunityGuidelinesPage = lazy(() =>
+  import('./pages/CommunityGuidelinesPage').then((m) => ({ default: m.CommunityGuidelinesPage }))
+);
+const IntelligencePage = lazy(() =>
+  import('./pages/IntelligencePage').then((m) => ({ default: m.IntelligencePage }))
+);
+const MusicaRoomPage = lazy(() =>
+  import('./pages/MusicaRoomPage').then((m) => ({ default: m.MusicaRoomPage }))
+);
+const PrivacyPolicyPage = lazy(() =>
+  import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage }))
+);
+const TermsOfUsePage = lazy(() =>
+  import('./pages/TermsOfUsePage').then((m) => ({ default: m.TermsOfUsePage }))
+);
+const DownloadModal = lazy(() =>
+  import('./components/DownloadModal').then((m) => ({ default: m.DownloadModal }))
+);
+
+const ADMIN_SESSION_FLAG = 'musica_admin_active';
 
 function normalizePath(pathname: string): RoutePath {
   const clean = (pathname.replace(/\/+$/, '') || '/').toLowerCase();
@@ -36,18 +47,13 @@ function normalizePath(pathname: string): RoutePath {
   return '/';
 }
 
-const PAGE_TITLES: Record<RoutePath, string> = {
-  '/': ROUTE_SEO['/'].title,
-  '/intelligence': ROUTE_SEO['/intelligence'].title,
-  '/musica-room': ROUTE_SEO['/musica-room'].title,
-  '/privacy': ROUTE_SEO['/privacy'].title,
-  '/community-guidelines': ROUTE_SEO['/community-guidelines'].title,
-  '/terms': ROUTE_SEO['/terms'].title,
-  '/hotstuff': ROUTE_SEO['/hotstuff'].title,
-};
+const RouteFallback = () => (
+  <div className="min-h-[60vh] flex items-center justify-center px-6" aria-busy="true">
+    <div className="w-8 h-8 rounded-full border-2 border-[#d2459a]/30 border-t-[#ffafd6] animate-spin" />
+  </div>
+);
 
 function AppContent() {
-  const { user, signOut } = useFirebase();
   const [currentRoute, setCurrentRoute] = useState<RoutePath>(() =>
     normalizePath(window.location.pathname)
   );
@@ -78,9 +84,6 @@ function AppContent() {
   const navigate = useCallback(
     (path: RoutePath, options?: NavigateOptions) => {
       const routeChanged = path !== currentRoute;
-      if (path !== '/hotstuff' && user) {
-        void signOut();
-      }
       const targetUrl = options?.hash ? `${path}#${options.hash.replace(/^#/, '')}` : path;
       if (window.location.pathname + window.location.hash !== targetUrl) {
         window.history.pushState({ route: path }, '', targetUrl);
@@ -88,15 +91,38 @@ function AppContent() {
       setCurrentRoute(path);
       scrollToHash(options?.hash, routeChanged);
     },
-    [currentRoute, scrollToHash, signOut, user]
+    [currentRoute, scrollToHash]
   );
 
-  // Automatically log out whenever the user is on any route other than /hotstuff
+  // If a prior /hotstuff admin session reloaded directly onto a public route, sign out lazily
   useEffect(() => {
-    if (currentRoute !== '/hotstuff' && user) {
-      void signOut();
+    if (currentRoute === '/hotstuff') return;
+    let hasAdminSession = false;
+    try {
+      hasAdminSession = window.sessionStorage.getItem(ADMIN_SESSION_FLAG) === '1';
+    } catch {
+      return;
     }
-  }, [currentRoute, user, signOut]);
+    if (!hasAdminSession) return;
+
+    void (async () => {
+      try {
+        const [{ signOut }, { auth }] = await Promise.all([
+          import('firebase/auth'),
+          import('./firebase'),
+        ]);
+        await signOut(auth);
+      } catch {
+        // Ignore sign-out errors
+      } finally {
+        try {
+          window.sessionStorage.removeItem(ADMIN_SESSION_FLAG);
+        } catch {
+          // Ignore storage restrictions
+        }
+      }
+    })();
+  }, [currentRoute]);
 
   useEffect(() => {
     const seo = ROUTE_SEO[currentRoute];
@@ -194,42 +220,43 @@ function AppContent() {
         {
           '@type': 'Organization',
           '@id': 'https://musica.irish/#organization',
-          'name': 'Musica',
-          'url': 'https://musica.irish/',
-          'logo': 'https://musica.irish/assets/aistudio/MusicaLaunchLogo_e17a13c3.png',
-          'founder': {
+          name: 'Musica',
+          url: 'https://musica.irish/',
+          logo: 'https://musica.irish/assets/aistudio/MusicaLaunchLogo_e17a13c3.png',
+          founder: {
             '@type': 'Person',
-            'name': 'Rhys Kavanagh',
+            name: 'Rhys Kavanagh',
           },
-          'address': {
+          address: {
             '@type': 'PostalAddress',
-            'addressLocality': 'Cork',
-            'addressCountry': 'Ireland',
+            addressLocality: 'Cork',
+            addressCountry: 'Ireland',
           },
-          'sameAs': ['https://musica.irish'],
+          sameAs: ['https://musica.irish'],
         },
         {
           '@type': 'WebSite',
           '@id': 'https://musica.irish/#website',
-          'url': 'https://musica.irish/',
-          'name': 'Musica',
-          'description': 'Connecting people musically and socially.',
-          'publisher': {
+          url: 'https://musica.irish/',
+          name: 'Musica',
+          description: 'Connecting people musically and socially.',
+          publisher: {
             '@id': 'https://musica.irish/#organization',
           },
         },
         {
           '@type': 'SoftwareApplication',
           '@id': 'https://musica.irish/#software',
-          'name': 'Musica App',
-          'operatingSystem': 'iOS, Web',
-          'applicationCategory': 'SocialNetworkingApplication',
-          'description': 'Connecting people musically and socially. Discover what your friends are listening to and experience music together.',
-          'url': 'https://musica.irish/',
-          'offers': {
+          name: 'Musica App',
+          operatingSystem: 'iOS, Web',
+          applicationCategory: 'SocialNetworkingApplication',
+          description:
+            'Connecting people musically and socially. Discover what your friends are listening to and experience music together.',
+          url: 'https://musica.irish/',
+          offers: {
             '@type': 'Offer',
-            'price': '0',
-            'priceCurrency': 'EUR',
+            price: '0',
+            priceCurrency: 'EUR',
           },
         },
       ],
@@ -254,8 +281,27 @@ function AppContent() {
     return () => window.removeEventListener('musica:newsletter-unsubscribed', onUnsubscribed);
   }, []);
 
+  // Defer AdSense REST config check until the browser is idle so it never blocks initial paint
   useEffect(() => {
-    void loadAdSenseConfigFromFirestore();
+    const idleApi = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof idleApi.requestIdleCallback === 'function') {
+      const id = idleApi.requestIdleCallback(
+        () => {
+          void loadAdSenseConfigFromFirestore();
+        },
+        { timeout: 2500 }
+      );
+      return () => idleApi.cancelIdleCallback?.(id);
+    }
+
+    const timer = window.setTimeout(() => {
+      void loadAdSenseConfigFromFirestore();
+    }, 1200);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Preserve one-click email footer unsubscribe links (?unsubscribe=1&email=... or /unsubscribe)
@@ -272,11 +318,21 @@ function AppContent() {
       }
 
       if (queryEmail && !validateEmail(queryEmail)) {
-        const normalized = normalizeEmail(queryEmail).slice(0, BLUEPRINT_MAX_EMAIL_LEN);
-        const docId = emailToSubscriberDocId(normalized);
-        const docRef = doc(db, 'newsletterSubscribers', docId);
-
         void (async () => {
+          const [
+            { doc, serverTimestamp, setDoc, updateDoc },
+            { BLUEPRINT_MAX_EMAIL_LEN, db, emailToSubscriberDocId },
+            { adjustPublicSubscriberStats },
+          ] = await Promise.all([
+            import('firebase/firestore'),
+            import('./firebase'),
+            import('./utils/subscriberStats'),
+          ]);
+
+          const normalized = normalizeEmail(queryEmail).slice(0, BLUEPRINT_MAX_EMAIL_LEN);
+          const docId = emailToSubscriberDocId(normalized);
+          const docRef = doc(db, 'newsletterSubscribers', docId);
+
           let updatedExisting = false;
           try {
             await updateDoc(docRef, {
@@ -328,9 +384,15 @@ function AppContent() {
 
   return (
     <div className="bg-[#0d0208] text-white selection:bg-[#d2459a] selection:text-white min-h-screen overflow-x-hidden relative flex flex-col">
-      {/* Shared Ambient Glow Backdrops across all routes */}
-      <div className="fixed top-[-150px] left-1/2 -translate-x-1/2 w-[900px] h-[500px] bg-gradient-to-b from-[#d2459a]/20 via-[#e6007e]/10 to-transparent blur-[140px] pointer-events-none z-0" />
-      <div className="fixed top-[45%] right-[-200px] w-[500px] h-[500px] bg-[#642246]/25 blur-[160px] pointer-events-none z-0" />
+      {/* Shared Ambient Glow Backdrops across all routes (pure radial gradients, zero GPU blur cost) */}
+      <div
+        aria-hidden="true"
+        className="fixed top-[-240px] left-1/2 -translate-x-1/2 w-[1100px] h-[680px] bg-[radial-gradient(ellipse_at_50%_40%,rgba(210,69,154,0.18)_0%,rgba(230,0,126,0.08)_38%,transparent_70%)] pointer-events-none z-0"
+      />
+      <div
+        aria-hidden="true"
+        className="fixed top-[35%] right-[-280px] w-[720px] h-[720px] bg-[radial-gradient(circle_at_50%_50%,rgba(100,34,70,0.22)_0%,rgba(100,34,70,0.08)_42%,transparent_70%)] pointer-events-none z-0"
+      />
 
       <SiteHeader
         currentRoute={currentRoute}
@@ -376,31 +438,40 @@ function AppContent() {
             }}
           />
         )}
-        {currentRoute === '/intelligence' && <IntelligencePage onNavigate={navigate} />}
-        {currentRoute === '/musica-room' && (
-          <MusicaRoomPage
-            onNavigate={navigate}
-            onOpenDownload={() => {
-              setDownloadModalMode('subscribe');
-              setDownloadOpen(true);
-            }}
-          />
+        {currentRoute !== '/' && (
+          <Suspense fallback={<RouteFallback />}>
+            {currentRoute === '/intelligence' && <IntelligencePage onNavigate={navigate} />}
+            {currentRoute === '/musica-room' && (
+              <MusicaRoomPage
+                onNavigate={navigate}
+                onOpenDownload={() => {
+                  setDownloadModalMode('subscribe');
+                  setDownloadOpen(true);
+                }}
+              />
+            )}
+            {currentRoute === '/community-guidelines' && (
+              <CommunityGuidelinesPage onNavigate={navigate} />
+            )}
+            {currentRoute === '/privacy' && <PrivacyPolicyPage onNavigate={navigate} />}
+            {currentRoute === '/terms' && <TermsOfUsePage onNavigate={navigate} />}
+            {currentRoute === '/hotstuff' && <AdminRoute onNavigate={navigate} />}
+          </Suspense>
         )}
-        {currentRoute === '/community-guidelines' && (
-          <CommunityGuidelinesPage onNavigate={navigate} />
-        )}
-        {currentRoute === '/privacy' && <PrivacyPolicyPage onNavigate={navigate} />}
-        {currentRoute === '/terms' && <TermsOfUsePage onNavigate={navigate} />}
-        {currentRoute === '/hotstuff' && <AdminPage onNavigate={navigate} />}
       </div>
 
       <SiteFooter currentRoute={currentRoute} onNavigate={navigate} />
-      <DownloadModal
-        isOpen={downloadOpen}
-        initialMode={downloadModalMode}
-        onClose={() => setDownloadOpen(false)}
-        onNavigate={navigate}
-      />
+
+      {downloadOpen && (
+        <Suspense fallback={null}>
+          <DownloadModal
+            isOpen={downloadOpen}
+            initialMode={downloadModalMode}
+            onClose={() => setDownloadOpen(false)}
+            onNavigate={navigate}
+          />
+        </Suspense>
+      )}
       <AdConsentBanner currentRoute={currentRoute} onNavigate={navigate} />
     </div>
   );
@@ -409,9 +480,7 @@ function AppContent() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <FirebaseProvider>
-        <AppContent />
-      </FirebaseProvider>
+      <AppContent />
     </ErrorBoundary>
   );
 }

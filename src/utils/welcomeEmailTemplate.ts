@@ -172,3 +172,123 @@ export function buildMusicaWelcomeEmail(params: {
     unsubscribeUrl,
   };
 }
+
+export interface CampaignEmailContent {
+  subject: string;
+  previewText: string;
+  text: string;
+  html: string;
+  unsubscribeUrl: string;
+}
+
+export function buildMusicaCampaignEmail(params: {
+  subject: string;
+  previewText?: string;
+  body: string;
+  testflightUrl?: string;
+  recipientEmail?: string;
+  siteOrigin?: string;
+}): CampaignEmailContent {
+  const siteOrigin =
+    (params.siteOrigin || 'https://musica.irish').trim().replace(/\/+$/, '');
+  const displayDomain = siteOrigin.replace(/^https?:\/\//, '');
+  const cleanSubject = params.subject.replace(/[\r\n]+/g, ' ').trim();
+  const cleanPreview = (params.previewText || '').replace(/[\r\n]+/g, ' ').trim();
+  const cleanBody = params.body.trim();
+  const cleanTfUrl = params.testflightUrl?.trim() || '';
+  const unsubscribeUrl = buildWelcomeUnsubscribeUrl(siteOrigin, params.recipientEmail);
+
+  const paragraphs = cleanBody
+    .split(/\n{2,}/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+    .map(
+      (block) =>
+        `<p style="margin:0 0 18px;color:#f2e6ec;font-size:15px;line-height:1.7;">${escapeEmailHtml(
+          block
+        ).replace(/\n/g, '<br />')}</p>`
+    )
+    .join('');
+
+  const safePreview = cleanPreview
+    ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeEmailHtml(
+        cleanPreview
+      )}</div>`
+    : '';
+
+  const testflightBlock = cleanTfUrl
+    ? `<tr>
+        <td style="padding:0 32px 28px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#220718;border:1px solid rgba(255,175,214,0.22);border-radius:16px;">
+            <tr>
+              <td style="padding:20px 24px;">
+                <p style="margin:0 0 4px;color:#ffafd6;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">iOS 18+ Early Access</p>
+                <p style="margin:0 0 14px;color:#ffffff;font-size:15px;font-weight:700;line-height:1.4;">Join the Musica TestFlight Beta</p>
+                <a href="${escapeEmailHtml(cleanTfUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:11px 22px;background-color:#d2459a;background-image:linear-gradient(90deg,#d2459a,#ff2d7a);color:#ffffff;text-decoration:none;border-radius:999px;font-size:13px;font-weight:700;">Open in Apple TestFlight &rarr;</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>`
+    : '';
+
+  const tfTextLine = cleanTfUrl
+    ? `\n\nOpen Musica in Apple TestFlight (iOS 18+):\n${cleanTfUrl}`
+    : '';
+  const footerText = `\n\n---\nYou received this email because you signed up for Musica updates at ${displayDomain}.\nUnsubscribe anytime: ${unsubscribeUrl}`;
+  const text = cleanPreview
+    ? `${cleanPreview}\n\n${cleanBody}${tfTextLine}${footerText}`
+    : `${cleanBody}${tfTextLine}${footerText}`;
+
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>${escapeEmailHtml(cleanSubject)}</title>
+</head>
+<body style="margin:0;padding:36px 16px;background-color:#0d0208;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#ffffff;">
+  ${safePreview}
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background-color:#160410;border:1px solid rgba(255,255,255,0.12);border-radius:24px;overflow:hidden;">
+    <tr>
+      <td style="padding:28px 32px 22px;background-color:#1f0616;border-bottom:1px solid rgba(255,255,255,0.08);">
+        <p style="margin:0 0 8px;color:#ffafd6;font-size:12px;font-weight:600;letter-spacing:0.04em;">Musica &middot; Cork, Ireland</p>
+        <h1 style="margin:0;color:#ffffff;font-size:24px;line-height:1.25;font-weight:800;">${escapeEmailHtml(
+          cleanSubject
+        )}</h1>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:28px 32px 16px;">
+        ${paragraphs}
+      </td>
+    </tr>
+    ${testflightBlock}
+    <tr>
+      <td style="padding:22px 32px 28px;border-top:1px solid rgba(255,255,255,0.08);color:rgba(255,255,255,0.55);font-size:12px;line-height:1.65;">
+        <p style="margin:0 0 10px;">
+          You received this email because you signed up for Musica download &amp; newsletter updates (<a href="${escapeEmailHtml(
+            siteOrigin
+          )}" style="color:#ffafd6;text-decoration:none;">${escapeEmailHtml(displayDomain)}</a>).
+        </p>
+        <p style="margin:0;">
+          Don&rsquo;t want these updates anymore?
+          <a href="${escapeEmailHtml(
+            unsubscribeUrl
+          )}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-left:6px;padding:4px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);color:#ffffff;text-decoration:none;font-weight:600;font-size:11px;">Unsubscribe</a>
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  return {
+    subject: cleanSubject,
+    previewText: cleanPreview,
+    text,
+    html,
+    unsubscribeUrl,
+  };
+}
+

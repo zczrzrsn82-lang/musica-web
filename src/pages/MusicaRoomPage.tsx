@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { collection, onSnapshot, query, Timestamp, where } from 'firebase/firestore';
 import { AdSenseBanner } from '../components/AdSenseBanner';
-import { ASSETS } from '../constants/assets';
+import { ASSETS, ASSET_DIMENSIONS } from '../constants/assets';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { NavigateFn } from '../types/navigation';
 
@@ -235,11 +235,15 @@ export const MusicaRoomPage: React.FC<MusicaRoomPageProps> = ({
               <div className="relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center">
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-6 rounded-full bg-[radial-gradient(circle,rgba(210,69,154,0.28)_0%,transparent_70%)] blur-xl"
+                  className="pointer-events-none absolute -inset-8 rounded-full bg-[radial-gradient(circle,rgba(210,69,154,0.28)_0%,transparent_70%)]"
                 />
                 <img
                   src={ASSETS.mascot}
                   alt="Musica Character"
+                  width={ASSET_DIMENSIONS.mascot.width}
+                  height={ASSET_DIMENSIONS.mascot.height}
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="relative z-10 w-full h-full object-contain block"
                 />
@@ -309,6 +313,10 @@ export const MusicaRoomPage: React.FC<MusicaRoomPageProps> = ({
                         <img
                           src={ASSETS.logo}
                           alt="Musica Official Update Emblem"
+                          width={ASSET_DIMENSIONS.logo.width}
+                          height={ASSET_DIMENSIONS.logo.height}
+                          loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover block"
                         />

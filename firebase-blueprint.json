@@ -189,7 +189,7 @@
         },
         "provider": {
           "type": "string",
-          "enum": ["gmail", "firestore", "mailto"],
+          "enum": ["resend", "gmail", "firestore", "mailto"],
           "description": "How the campaign was recorded or dispatched."
         },
         "createdByUid": {

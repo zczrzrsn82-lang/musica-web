@@ -36,9 +36,12 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
         >
           <img
             alt="Musica"
+            width={32}
+            height={32}
+            decoding="async"
             referrerPolicy="no-referrer"
             className="h-8 w-8 rounded-lg object-cover shadow-md shadow-[#d2459a]/30 group-hover:scale-105 transition-transform"
-            src={ASSETS.logo}
+            src={ASSETS.logoSm}
           />
           <span className="text-xl font-bold tracking-tight text-white whitespace-nowrap">
             Musica

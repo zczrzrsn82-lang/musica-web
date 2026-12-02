@@ -28,6 +28,7 @@ import {
   Newspaper,
   Pencil,
   Plus,
+  RefreshCw,
   Save,
   Search,
   Send,
@@ -72,14 +73,13 @@ import {
   parseAdSenseSlotId,
 } from '../utils/adSense';
 import {
-  sendNewsletterViaGmail,
-  sendTestflightWelcomeViaGmail,
-} from '../utils/gmailSender';
-import {
+  dispatchNewsletterCampaign,
   dispatchWelcomeEmail,
   fetchNewsletterServerStatus,
 } from '../utils/newsletterApi';
 import { syncAuthoritativeSubscriberStats } from '../utils/subscriberStats';
+
+const DEFAULT_RESEND_SENDER_EMAIL = 'newletter@musica.irish';
 
 interface AdminPageProps {
   onNavigate: NavigateFn;
@@ -103,7 +103,7 @@ interface Campaign {
   recipientCount: number;
   recipients: string[];
   status: 'sent' | 'saved_draft' | 'partial_failure';
-  provider: 'gmail' | 'firestore' | 'mailto';
+  provider: 'resend' | 'gmail' | 'firestore' | 'mailto';
   createdByEmail: string;
   sentAt: string;
   errorSummary?: string;
@@ -237,17 +237,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     authReady,
     isAdmin,
     adminCheckLoading,
-    gmailAccessToken,
-    isAllowedGmailSender,
     signInWithGoogle,
-    connectMusicaGmail,
-    clearGmailToken,
     signOut,
   } = useFirebase();
 
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [connectingGmail, setConnectingGmail] = useState(false);
 
   // Dashboard state
   const [activeTab, setActiveTab] = useState<AdminTab>('subscribers');
@@ -279,7 +274,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [includeTestflightCta, setIncludeTestflightCta] = useState(true);
   const [composerError, setComposerError] = useState<string | null>(null);
   const [savingCampaign, setSavingCampaign] = useState(false);
-  const [sendingGmail, setSendingGmail] = useState(false);
+  const [sendingCampaign, setSendingCampaign] = useState(false);
   const [confirmSendOpen, setConfirmSendOpen] = useState(false);
 
   // TestFlight Beta Link & Auto-Send settings state
@@ -290,6 +285,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [sendingTestflightId, setSendingTestflightId] = useState<string | null>(null);
   const [sendingTestEmail, setSendingTestEmail] = useState(false);
+  const [checkingServerSender, setCheckingServerSender] = useState(false);
   const [serverAutoSender, setServerAutoSender] = useState<{
     checked: boolean;
     configured: boolean;
@@ -300,6 +296,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     staticHost: boolean;
     hint?: string;
   }>({ checked: false, configured: false, verified: false, senderEmail: null, staticHost: false });
+  const activeSenderEmail = serverAutoSender.senderEmail || DEFAULT_RESEND_SENDER_EMAIL;
   const inFlightTestflightIdsRef = useRef<Set<string>>(new Set());
 
   // Musica Room post composer state
@@ -506,8 +503,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       (snapshot) => {
         const items: Campaign[] = snapshot.docs.map((docSnap) => {
           const d = docSnap.data();
-          const provider =
-            d.provider === 'gmail' || d.provider === 'mailto' ? d.provider : 'firestore';
+          const provider: Campaign['provider'] =
+            d.provider === 'resend' || d.provider === 'gmail' || d.provider === 'mailto'
+              ? d.provider
+              : 'firestore';
           return {
             id: docSnap.id,
             subject: typeof d.subject === 'string' ? d.subject : '',
@@ -599,13 +598,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     setSelectedIds((prev) => prev.filter((id) => validSet.has(id)));
   }, [subscribers]);
 
-  // Check whether 24/7 server-side SMTP auto-sending is configured & verified
-  useEffect(() => {
-    if (!authReady || !user || !isAdmin) return;
-    let active = true;
-    const checkServerSender = async () => {
+  // Check whether 24/7 server-side Resend delivery is configured & verified
+  const refreshServerSenderStatus = useCallback(async (showFeedback = false) => {
+    setCheckingServerSender(true);
+    try {
       const status = await fetchNewsletterServerStatus(true);
-      if (!active) return;
       setServerAutoSender({
         checked: true,
         configured: status.configured,
@@ -616,23 +613,40 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         staticHost: status.staticHost,
         hint: status.hint,
       });
-    };
-    void checkServerSender();
-    return () => {
-      active = false;
-    };
-  }, [authReady, user, isAdmin]);
-
-  // Auto-dispatch TestFlight welcome emails for any pending active subscriber (testflightSent === false)
-  // Uses verified 24/7 server SMTP first, or falls back to connected support.musica@gmail.com OAuth on static hosts.
-  useEffect(() => {
-    if (!authReady || !user || !isAdmin || !autoSendTestflight || !serverAutoSender.checked) {
-      return;
+      if (showFeedback) {
+        if (status.verified) {
+          showToast(
+            'success',
+            `Resend is verified and active from ${status.senderEmail || DEFAULT_RESEND_SENDER_EMAIL}.`
+          );
+        } else {
+          showToast(
+            'error',
+            status.hint ||
+              'Resend is not configured on this host yet. Set RESEND_API_KEY in Cloudflare Workers Secrets and deploy.'
+          );
+        }
+      }
+    } finally {
+      setCheckingServerSender(false);
     }
+  }, [showToast]);
 
-    const canUseServerSmtp = serverAutoSender.verified;
-    const canUseGmailOAuth = Boolean(isAllowedGmailSender && gmailAccessToken);
-    if (!canUseServerSmtp && !canUseGmailOAuth) {
+  useEffect(() => {
+    if (!authReady || !user || !isAdmin) return;
+    void refreshServerSenderStatus(false);
+  }, [authReady, user, isAdmin, refreshServerSenderStatus]);
+
+  // Auto-dispatch TestFlight welcome emails via Resend for any pending active subscriber (testflightSent === false)
+  useEffect(() => {
+    if (
+      !authReady ||
+      !user ||
+      !isAdmin ||
+      !autoSendTestflight ||
+      !serverAutoSender.checked ||
+      !serverAutoSender.verified
+    ) {
       return;
     }
 
@@ -653,31 +667,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         if (cancelled) break;
         inFlightTestflightIdsRef.current.add(subscriber.id);
         try {
-          let deliveredOrAlreadySent = false;
-          let wasAlreadySent = false;
-
-          if (canUseServerSmtp) {
-            const dispatch = await dispatchWelcomeEmail({
-              email: subscriber.email,
-              testflightUrl,
-              mode: 'auto',
-            });
-            deliveredOrAlreadySent = dispatch.sent || dispatch.alreadySent;
-            wasAlreadySent = dispatch.alreadySent;
-          } else if (canUseGmailOAuth && gmailAccessToken) {
-            const res = await sendTestflightWelcomeViaGmail({
-              accessToken: gmailAccessToken,
-              senderEmail: NEWSLETTER_SENDER_EMAIL,
-              recipientEmail: subscriber.email,
-              testflightUrl,
-            });
-            if (res.authExpired) {
-              clearGmailToken();
-              inFlightTestflightIdsRef.current.delete(subscriber.id);
-              break;
-            }
-            deliveredOrAlreadySent = res.delivered > 0;
-          }
+          const dispatch = await dispatchWelcomeEmail({
+            email: subscriber.email,
+            testflightUrl,
+            mode: 'auto',
+          });
+          const deliveredOrAlreadySent = dispatch.sent || dispatch.alreadySent;
+          const wasAlreadySent = dispatch.alreadySent;
 
           if (deliveredOrAlreadySent) {
             const docPath = `newsletterSubscribers/${subscriber.id}`;
@@ -695,7 +691,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
               }
             }
             if (!wasAlreadySent) {
-              showToast('success', `Auto-sent Musica TestFlight welcome email to ${subscriber.email}.`);
+              showToast(
+                'success',
+                `Auto-sent Musica TestFlight welcome email to ${subscriber.email} via Resend.`
+              );
             }
           } else {
             inFlightTestflightIdsRef.current.delete(subscriber.id);
@@ -718,11 +717,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     autoSendTestflight,
     serverAutoSender.checked,
     serverAutoSender.verified,
-    isAllowedGmailSender,
-    gmailAccessToken,
     subscribers,
     testflightUrl,
-    clearGmailToken,
     showToast,
   ]);
 
@@ -735,30 +731,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       setAuthError(formatGoogleAuthError(err));
     } finally {
       setAuthSubmitting(false);
-    }
-  };
-
-  const handleConnectGmail = async () => {
-    setComposerError(null);
-    setConnectingGmail(true);
-    try {
-      const { accessToken, blockedPersonalEmail, email } = await connectMusicaGmail();
-      if (blockedPersonalEmail) {
-        setComposerError(
-          `You selected ${email ?? 'another account'}, but newsletters can only be sent from ${NEWSLETTER_SENDER_EMAIL}. Pick ${NEWSLETTER_SENDER_EMAIL} in Google Sign-In (create that Gmail account at accounts.google.com first if it does not exist yet).`
-        );
-      } else if (accessToken) {
-        showToast(
-          'success',
-          `Connected ${NEWSLETTER_SENDER_EMAIL} for sending newsletters.`
-        );
-      } else {
-        setComposerError('Google did not return a Gmail sending permission token. Please try again.');
-      }
-    } catch (err) {
-      setComposerError(formatGoogleAuthError(err));
-    } finally {
-      setConnectingGmail(false);
     }
   };
 
@@ -1024,55 +996,17 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const handleSendTestflightToSubscriber = async (subscriber: Subscriber) => {
     if (!user || !isAdmin) return;
 
-    const canUseServerSmtp = serverAutoSender.verified;
-    const canUseGmailOAuth = Boolean(isAllowedGmailSender && gmailAccessToken);
-
-    if (!canUseServerSmtp && !canUseGmailOAuth) {
-      showToast(
-        'error',
-        serverAutoSender.staticHost
-          ? `Deploy the Cloudflare Worker with RESEND_API_KEY configured, or connect ${NEWSLETTER_SENDER_EMAIL} above.`
-          : `Connect ${NEWSLETTER_SENDER_EMAIL} first to send the TestFlight welcome email.`
-      );
-      return;
-    }
-
     setSendingTestflightId(subscriber.id);
     try {
-      let delivered = false;
-      let errMsg: string | null = null;
+      const idToken = await user.getIdToken();
+      const dispatch = await dispatchWelcomeEmail({
+        email: subscriber.email,
+        testflightUrl,
+        mode: 'resend',
+        idToken,
+      });
 
-      if (canUseServerSmtp) {
-        const idToken = await user.getIdToken();
-        const dispatch = await dispatchWelcomeEmail({
-          email: subscriber.email,
-          testflightUrl,
-          mode: 'resend',
-          idToken,
-        });
-        delivered = dispatch.sent || dispatch.alreadySent;
-        if (!delivered) {
-          errMsg = dispatch.rateLimited
-            ? 'Welcome email was just sent to this address—wait 30 seconds before resending.'
-            : dispatch.error || 'Email worker could not send the email right now.';
-        }
-      } else if (gmailAccessToken) {
-        const result = await sendTestflightWelcomeViaGmail({
-          accessToken: gmailAccessToken,
-          senderEmail: NEWSLETTER_SENDER_EMAIL,
-          recipientEmail: subscriber.email,
-          testflightUrl,
-        });
-        if (result.authExpired) {
-          clearGmailToken();
-        }
-        delivered = result.delivered > 0;
-        if (!delivered) {
-          errMsg = result.errors[0] || 'Could not send TestFlight email via Gmail.';
-        }
-      }
-
-      if (delivered) {
+      if (dispatch.sent || dispatch.alreadySent) {
         const docPath = `newsletterSubscribers/${subscriber.id}`;
         try {
           await updateDoc(doc(db, 'newsletterSubscribers', subscriber.id), {
@@ -1083,14 +1017,28 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         } catch (err) {
           handleFirestoreError(err, OperationType.UPDATE, docPath);
         }
-        showToast('success', `Sent TestFlight invite email to ${subscriber.email}.`);
+        if (!serverAutoSender.verified) {
+          void refreshServerSenderStatus(false);
+        }
+        showToast('success', `Sent TestFlight invite email to ${subscriber.email} via Resend.`);
+      } else if (dispatch.rateLimited) {
+        showToast(
+          'info',
+          'Welcome email was just sent to this address—wait 30 seconds before resending.'
+        );
+      } else if (!dispatch.configured || dispatch.staticHost) {
+        showToast(
+          'error',
+          dispatch.error ||
+            'Resend is not configured on this host yet. Set RESEND_API_KEY in Cloudflare Workers Secrets and deploy with `npm run deploy:cf`.'
+        );
       } else {
-        showToast('error', errMsg || 'Could not send TestFlight email.');
+        showToast('error', dispatch.error || 'Resend could not send the TestFlight email right now.');
       }
     } catch (err) {
       showToast(
         'error',
-        err instanceof Error ? err.message : 'Could not send TestFlight email.'
+        err instanceof Error ? err.message : 'Could not send TestFlight email via Resend.'
       );
     } finally {
       setSendingTestflightId(null);
@@ -1274,53 +1222,53 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     }
   };
 
-  const handleRequestGmailSend = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleRequestCampaignSend = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!user || !isAdmin) return;
     const validated = validateComposer();
     if (!validated) return;
 
-    if (!isAllowedGmailSender || !gmailAccessToken) {
+    if (serverAutoSender.checked && !serverAutoSender.verified) {
       setComposerError(
-        `Connect ${NEWSLETTER_SENDER_EMAIL} above first so emails send from ${NEWSLETTER_SENDER_EMAIL}.`
+        serverAutoSender.hint ||
+          'Resend is not configured on this host yet. Set RESEND_API_KEY in Cloudflare Workers Secrets and deploy with `npm run deploy:cf`.'
       );
       return;
     }
 
-    // Always require explicit user confirmation before sending emails via Gmail API
+    // Always require explicit user confirmation before sending newsletter emails via Resend
     setConfirmSendOpen(true);
   };
 
-  const handleConfirmGmailSend = async () => {
-    if (!user || !isAdmin || !user.email || !isAllowedGmailSender || !gmailAccessToken) return;
+  const handleConfirmCampaignSend = async () => {
+    if (!user || !isAdmin || !user.email) return;
     const validated = validateComposer();
     if (!validated) {
       setConfirmSendOpen(false);
       return;
     }
 
-    setSendingGmail(true);
+    setSendingCampaign(true);
     try {
-      const result = await sendNewsletterViaGmail({
-        accessToken: gmailAccessToken,
-        senderEmail: NEWSLETTER_SENDER_EMAIL,
+      const idToken = await user.getIdToken();
+      const result = await dispatchNewsletterCampaign({
         recipients: validated.recipientEmails,
         subject: validated.trimmedSubject,
         previewText: validated.trimmedPreview,
         body: validated.trimmedBody,
         testflightUrl: includeTestflightCta ? testflightUrl : undefined,
+        idToken,
       });
-
-      if (result.authExpired) {
-        clearGmailToken();
-      }
 
       if (result.delivered === 0 && result.failed > 0) {
         setConfirmSendOpen(false);
         setComposerError(
-          result.authExpired
-            ? `Your Gmail session expired or lacks send permission. Click "Connect ${NEWSLETTER_SENDER_EMAIL}" and try again.`
-            : `Gmail could not send this message: ${result.errors.join('; ')}`
+          result.unauthorized
+            ? 'Your admin session expired. Please sign out and sign back in, then try again.'
+            : !result.configured || result.staticHost
+              ? result.errors[0] ||
+                'Resend is not configured on this host yet. Set RESEND_API_KEY in Cloudflare Workers Secrets and deploy with `npm run deploy:cf`.'
+              : `Resend could not send this newsletter: ${result.errors.join('; ')}`
         );
         return;
       }
@@ -1335,7 +1283,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         recipientCount: result.delivered,
         recipients: validated.recipientEmails.slice(0, BLUEPRINT_MAX_RECIPIENTS),
         status,
-        provider: 'gmail',
+        provider: 'resend',
         createdByUid: user.uid,
         createdByEmail: user.email,
         sentAt: serverTimestamp(),
@@ -1351,17 +1299,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       }
 
       setConfirmSendOpen(false);
+      const fromLabel = result.senderEmail || activeSenderEmail;
       if (result.failed === 0) {
         showToast(
           'success',
-          `Sent newsletter via Gmail (${user.email}) to ${result.delivered} subscriber${
+          `Sent newsletter via Resend (${fromLabel}) to ${result.delivered} subscriber${
             result.delivered === 1 ? '' : 's'
           }.`
         );
       } else {
         showToast(
           'error',
-          `Sent to ${result.delivered} subscriber${
+          `Sent via Resend to ${result.delivered} subscriber${
             result.delivered === 1 ? '' : 's'
           }, but ${result.failed} failed (${result.errors.join('; ')}).`
         );
@@ -1369,10 +1318,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     } catch (err) {
       setConfirmSendOpen(false);
       setComposerError(
-        err instanceof Error ? err.message : 'Unexpected error while sending via Gmail.'
+        err instanceof Error ? err.message : 'Unexpected error while sending via Resend.'
       );
     } finally {
-      setSendingGmail(false);
+      setSendingCampaign(false);
     }
   };
 
@@ -1581,7 +1530,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
             <p className="text-sm text-white/65 leading-relaxed">
               {user && !isAdmin
                 ? 'This Google account does not have access to Musica.'
-                : 'Sign in with your Musica Google account to manage subscribers, post to Musica Room, and send newsletters via Gmail.'}
+                : 'Sign in with your Musica Google account to manage subscribers, post to Musica Room, and send newsletters via Resend.'}
             </p>
           </div>
 
@@ -1884,40 +1833,39 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                     New subscribers immediately unlock this TestFlight link on signup.{' '}
                     {serverAutoSender.checked && serverAutoSender.verified ? (
                       <>
-                        24/7 automatic welcome emails are{' '}
+                        24/7 Resend delivery is{' '}
                         <span className="text-emerald-300 font-semibold">verified &amp; active</span>{' '}
                         {serverAutoSender.runtime === 'cloudflare-worker' ? 'on Cloudflare ' : ''}
                         from{' '}
                         <span className="text-emerald-300 font-medium">
-                          {serverAutoSender.senderEmail}
+                          {activeSenderEmail}
                         </span>
                         .
                       </>
                     ) : serverAutoSender.checked && serverAutoSender.configured ? (
                       <span className="text-amber-300">
-                        Email credentials are set for {serverAutoSender.senderEmail}, but
-                        verification failed:{' '}
+                        Resend credentials are set for {activeSenderEmail}, but verification failed:{' '}
                         {serverAutoSender.hint || 'Check RESEND_API_KEY in Cloudflare Workers Secrets.'}
                       </span>
                     ) : serverAutoSender.checked && serverAutoSender.staticHost ? (
                       <span className="text-amber-200/90">
-                        Cloudflare Worker email route is not deployed yet on this host. Deploy with{' '}
-                        <span className="font-mono text-white">npm run deploy:cf</span> after
-                        setting <span className="font-mono text-white">RESEND_API_KEY</span>, or
-                        connect{' '}
-                        <span className="text-white font-medium">{NEWSLETTER_SENDER_EMAIL}</span>{' '}
-                        to auto-send pending signups.
+                        Cloudflare Worker Resend route is not deployed yet on this host. Set{' '}
+                        <span className="font-mono text-white">RESEND_API_KEY</span> with{' '}
+                        <span className="font-mono text-white">
+                          npx wrangler secret put RESEND_API_KEY
+                        </span>{' '}
+                        and deploy with <span className="font-mono text-white">npm run deploy:cf</span>.
                       </span>
                     ) : serverAutoSender.checked && !serverAutoSender.configured ? (
                       <span className="text-amber-200/90">
                         {serverAutoSender.hint ||
-                          'Add RESEND_API_KEY via `npx wrangler secret put RESEND_API_KEY` to activate 24/7 automatic welcome emails on Cloudflare.'}
+                          'Run `npx wrangler secret put RESEND_API_KEY` and deploy to activate 24/7 Resend emails on Cloudflare.'}
                       </span>
                     ) : (
                       <>
-                        Checking automatic email status for{' '}
+                        Checking Resend email status for{' '}
                         <span className="text-white/90 font-medium">
-                          {NEWSLETTER_SENDER_EMAIL}
+                          {DEFAULT_RESEND_SENDER_EMAIL}
                         </span>
                         …
                       </>
@@ -1947,7 +1895,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                     {autoSendTestflight ? 'Auto-Send TestFlight: ON' : 'Auto-Send TestFlight: OFF'}
                   </button>
 
-                  {serverAutoSender.verified && user?.email && (
+                  {serverAutoSender.verified && user?.email ? (
                     <button
                       type="button"
                       disabled={sendingTestEmail}
@@ -1957,19 +1905,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                       <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                       {sendingTestEmail ? 'Sending Test…' : 'Send Test Email'}
                     </button>
-                  )}
-
-                  {(!isAllowedGmailSender || !gmailAccessToken) && (
+                  ) : serverAutoSender.checked ? (
                     <button
                       type="button"
-                      disabled={connectingGmail}
-                      onClick={() => void handleConnectGmail()}
-                      className="min-h-[38px] inline-flex items-center gap-2 rounded-xl bg-white text-[#1f1f1f] px-3.5 py-1.5 text-xs font-semibold hover:bg-white/95 transition cursor-pointer disabled:opacity-60"
+                      disabled={checkingServerSender}
+                      onClick={() => void refreshServerSenderStatus(true)}
+                      className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/12 transition cursor-pointer disabled:opacity-60"
                     >
-                      <GoogleMark />
-                      {connectingGmail ? 'Connecting…' : `Connect ${NEWSLETTER_SENDER_EMAIL}`}
+                      <RefreshCw
+                        className={`w-3.5 h-3.5 ${checkingServerSender ? 'animate-spin' : ''}`}
+                        aria-hidden="true"
+                      />
+                      {checkingServerSender ? 'Checking…' : 'Recheck Resend'}
                     </button>
-                  )}
+                  ) : null}
                 </div>
               </div>
 
@@ -2316,12 +2265,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         )}
 
         {/* =====================================================================
-            TAB 2: COMPOSE & SEND (GMAIL DIRECT DELIVERY)
+            TAB 2: COMPOSE & SEND (RESEND DIRECT DELIVERY)
            ===================================================================== */}
         {activeTab === 'compose' && (
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <form
-              onSubmit={handleRequestGmailSend}
+              onSubmit={handleRequestCampaignSend}
               noValidate
               className="lg:col-span-7 rounded-2xl border border-white/10 bg-white/[0.02] p-6 sm:p-8 space-y-5"
             >
@@ -2329,17 +2278,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                 <div>
                   <h2 className="text-lg font-bold text-white">Compose Newsletter</h2>
                   <p className="text-xs text-white/55 mt-0.5">
-                    {isAllowedGmailSender && gmailAccessToken ? (
+                    {serverAutoSender.checked && serverAutoSender.verified ? (
                       <>
-                        Ready to send via Gmail as{' '}
+                        Ready to send via Resend as{' '}
                         <span className="text-emerald-300 font-medium">
-                          Musica &lt;{NEWSLETTER_SENDER_EMAIL}&gt;
+                          Musica &lt;{activeSenderEmail}&gt;
                         </span>
                       </>
                     ) : (
                       <>
-                        Emails send exclusively from{' '}
-                        <span className="text-white/85 font-medium">{NEWSLETTER_SENDER_EMAIL}</span>
+                        Emails send via Resend from{' '}
+                        <span className="text-white/85 font-medium">
+                          Musica &lt;{activeSenderEmail}&gt;
+                        </span>
                       </>
                     )}
                   </p>
@@ -2373,27 +2324,29 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                 </div>
               </div>
 
-              {/* Gmail Sender Connection Banner — support.musica@gmail.com only */}
-              {(!isAllowedGmailSender || !gmailAccessToken) && (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-white/12 bg-white/[0.03] px-4 py-3">
+              {/* Resend Configuration Notice — shown only if Resend is not yet verified on this host */}
+              {serverAutoSender.checked && !serverAutoSender.verified && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3">
                   <div className="space-y-0.5 text-xs">
-                    <p className="font-medium text-white">
-                      Connect {NEWSLETTER_SENDER_EMAIL} to send emails
+                    <p className="font-medium text-amber-100">
+                      Resend is not active on this host yet
                     </p>
-                    <p className="text-white/55">
-                      Gmail requires signing into{' '}
-                      <span className="text-white/80">{NEWSLETTER_SENDER_EMAIL}</span> so recipients
-                      see it as the sender. Your personal email is never used.
+                    <p className="text-amber-200/80">
+                      {serverAutoSender.hint ||
+                        'Set RESEND_API_KEY via `npx wrangler secret put RESEND_API_KEY` and deploy with `npm run deploy:cf`.'}
                     </p>
                   </div>
                   <button
                     type="button"
-                    disabled={connectingGmail}
-                    onClick={() => void handleConnectGmail()}
-                    className="min-h-[38px] inline-flex items-center justify-center gap-2 rounded-full bg-white text-[#1f1f1f] px-4 py-1.5 text-xs font-semibold hover:bg-white/95 transition whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+                    disabled={checkingServerSender}
+                    onClick={() => void refreshServerSenderStatus(true)}
+                    className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full border border-amber-300/35 bg-white/10 px-4 py-1.5 text-xs font-semibold text-white hover:bg-white/15 transition whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
                   >
-                    <GoogleMark />
-                    {connectingGmail ? 'Connecting…' : `Connect ${NEWSLETTER_SENDER_EMAIL}`}
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 ${checkingServerSender ? 'animate-spin' : ''}`}
+                      aria-hidden="true"
+                    />
+                    {checkingServerSender ? 'Checking…' : 'Recheck Resend'}
                   </button>
                 </div>
               )}
@@ -2497,13 +2450,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
               <div className="pt-2 flex flex-wrap items-center gap-3">
                 <button
                   type="submit"
-                  disabled={sendingGmail || composerRecipients.length === 0}
+                  disabled={sendingCampaign || composerRecipients.length === 0}
                   className="min-h-[46px] inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] text-white font-semibold px-6 py-2.5 rounded-full hover:opacity-95 shadow-lg shadow-[#d2459a]/25 transition active:scale-[0.99] text-sm whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Send className="w-4 h-4" aria-hidden="true" />
-                  {sendingGmail
+                  {sendingCampaign
                     ? 'Sending…'
-                    : `Send via Gmail (${composerRecipients.length})`}
+                    : `Send via Resend (${composerRecipients.length})`}
                 </button>
 
                 <button
@@ -2677,7 +2630,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                             {campaign.status === 'sent' ? (
                               <span className="inline-flex items-center gap-1.5 text-emerald-300 font-medium">
                                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                                {campaign.provider === 'gmail' ? 'Sent via Gmail' : 'Sent'}
+                                {campaign.provider === 'resend'
+                                  ? 'Sent via Resend'
+                                  : campaign.provider === 'gmail'
+                                    ? 'Sent via Gmail'
+                                    : 'Sent'}
                               </span>
                             ) : campaign.status === 'partial_failure' ? (
                               <span className="inline-flex items-center gap-1.5 text-amber-300 font-medium">
@@ -3492,7 +3449,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* =====================================================================
-          EXPLICIT SEND CONFIRMATION DIALOG (MANDATORY BEFORE GMAIL API SEND)
+          EXPLICIT SEND CONFIRMATION DIALOG (MANDATORY BEFORE RESEND SEND)
          ===================================================================== */}
       {confirmSendOpen && (
         <div
@@ -3500,7 +3457,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-send-title"
-          onClick={() => !sendingGmail && setConfirmSendOpen(false)}
+          onClick={() => !sendingCampaign && setConfirmSendOpen(false)}
         >
           <div
             className="relative w-full max-w-lg rounded-3xl bg-[#160411] border border-white/15 p-6 sm:p-8 shadow-2xl text-white space-y-5"
@@ -3508,7 +3465,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
           >
             <button
               type="button"
-              disabled={sendingGmail}
+              disabled={sendingCampaign}
               onClick={() => setConfirmSendOpen(false)}
               aria-label="Close confirmation dialog"
               className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/15 border border-white/10 flex items-center justify-center text-white/80 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
@@ -3517,14 +3474,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
             </button>
 
             <div className="space-y-1.5 pr-8">
-              <p className="text-xs font-semibold text-[#ffafd6]">Confirm Gmail Send</p>
+              <p className="text-xs font-semibold text-[#ffafd6]">Confirm Resend Send</p>
               <h2 id="confirm-send-title" className="text-xl font-bold text-white">
                 Send newsletter to {composerRecipients.length} subscriber
                 {composerRecipients.length === 1 ? '' : 's'}?
               </h2>
               <p className="text-xs text-white/65 leading-relaxed">
-                This will immediately send a real email via Gmail (BCC keeps subscriber addresses
-                private).
+                This will immediately send individual branded emails via Resend with a one-click
+                unsubscribe link (subscriber addresses stay private).
               </p>
             </div>
 
@@ -3532,7 +3489,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
               <div className="flex justify-between gap-4">
                 <span className="text-white/50">From</span>
                 <span className="text-white font-medium text-right">
-                  Musica &lt;{NEWSLETTER_SENDER_EMAIL}&gt;
+                  Musica &lt;{activeSenderEmail}&gt;
+                </span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-white/50">Reply-To</span>
+                <span className="text-white/80 font-medium text-right">
+                  {NEWSLETTER_SENDER_EMAIL}
                 </span>
               </div>
               <div className="flex justify-between gap-4">
@@ -3542,7 +3505,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                 </span>
               </div>
               <div className="flex justify-between gap-4">
-                <span className="text-white/50">Recipients (BCC)</span>
+                <span className="text-white/50">Recipients</span>
                 <span className="text-white font-medium tabular-nums">
                   {composerRecipients.length} active
                 </span>
@@ -3561,7 +3524,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
             <div className="flex items-center justify-end gap-3 pt-1">
               <button
                 type="button"
-                disabled={sendingGmail}
+                disabled={sendingCampaign}
                 onClick={() => setConfirmSendOpen(false)}
                 className="min-h-[44px] rounded-full border border-white/15 bg-white/[0.04] px-5 py-2 text-xs font-medium text-white/80 hover:text-white hover:bg-white/10 transition cursor-pointer disabled:opacity-40"
               >
@@ -3569,12 +3532,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
               </button>
               <button
                 type="button"
-                disabled={sendingGmail}
-                onClick={() => void handleConfirmGmailSend()}
+                disabled={sendingCampaign}
+                onClick={() => void handleConfirmCampaignSend()}
                 className="min-h-[44px] inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] px-6 py-2 text-xs sm:text-sm font-semibold text-white hover:opacity-95 shadow-lg shadow-[#d2459a]/25 transition cursor-pointer disabled:opacity-60"
               >
                 <Send className="w-4 h-4" aria-hidden="true" />
-                {sendingGmail ? 'Sending via Gmail…' : 'Confirm & Send Now'}
+                {sendingCampaign ? 'Sending via Resend…' : 'Confirm & Send Now'}
               </button>
             </div>
           </div>

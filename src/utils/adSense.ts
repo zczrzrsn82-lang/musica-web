@@ -1,5 +1,4 @@
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '../firebase';
+import firebaseConfig from '../../firebase-applet-config.json';
 
 /**
  * Google AdSense (web counterpart to Google AdMob) loader & GDPR consent manager.
@@ -183,22 +182,47 @@ export function applyRuntimeAdConfig(next: Partial<AdSenseRuntimeConfig>): void 
   }
 }
 
+interface FirestoreRestField {
+  booleanValue?: boolean;
+  stringValue?: string;
+}
+
+interface FirestoreRestDoc {
+  fields?: Record<string, FirestoreRestField>;
+}
+
 export async function loadAdSenseConfigFromFirestore(): Promise<AdSenseRuntimeConfig> {
   if (firestoreLoaded) {
     return getEffectiveAdConfig();
   }
   firestoreLoaded = true;
   try {
-    const snap = await getDoc(doc(db, 'adSettings', 'public'));
-    if (snap.exists()) {
-      const d = snap.data();
-      applyRuntimeAdConfig({
-        enabled: typeof d.enabled === 'boolean' ? d.enabled : true,
-        clientId: typeof d.clientId === 'string' ? d.clientId : '',
-        slotHome: typeof d.slotHome === 'string' ? d.slotHome : '',
-        slotRoom: typeof d.slotRoom === 'string' ? d.slotRoom : '',
-        slotIntelligence: typeof d.slotIntelligence === 'string' ? d.slotIntelligence : '',
-      });
+    const projectId = firebaseConfig.projectId;
+    const databaseId = firebaseConfig.firestoreDatabaseId || '(default)';
+    const endpoint = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+      projectId
+    )}/databases/${encodeURIComponent(databaseId)}/documents/adSettings/public`;
+
+    const response = await fetch(endpoint, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+
+    if (response.ok) {
+      const payload = (await response.json()) as FirestoreRestDoc;
+      const f = payload.fields;
+      if (f) {
+        applyRuntimeAdConfig({
+          enabled: typeof f.enabled?.booleanValue === 'boolean' ? f.enabled.booleanValue : true,
+          clientId: typeof f.clientId?.stringValue === 'string' ? f.clientId.stringValue : '',
+          slotHome: typeof f.slotHome?.stringValue === 'string' ? f.slotHome.stringValue : '',
+          slotRoom: typeof f.slotRoom?.stringValue === 'string' ? f.slotRoom.stringValue : '',
+          slotIntelligence:
+            typeof f.slotIntelligence?.stringValue === 'string'
+              ? f.slotIntelligence.stringValue
+              : '',
+        });
+      }
     } else if (runtimeConfig.clientId) {
       syncVerificationMetaTag(runtimeConfig.clientId);
     }

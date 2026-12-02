@@ -1,5 +1,5 @@
 import React from 'react';
-import { ASSETS } from '../constants/assets';
+import { ASSETS, ASSET_DIMENSIONS } from '../constants/assets';
 import { AdSenseBanner } from '../components/AdSenseBanner';
 import { DeviceImageCard } from '../components/DeviceImageCard';
 import { LiveAtmosphereSection } from '../components/LiveAtmosphereSection';
@@ -64,10 +64,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
 
             {/* Triple-Device Showcase */}
             <div className="relative max-w-5xl mx-auto pt-6 pb-8 sm:pb-12">
-              {/* Ambient Glow Behind Main Photo (smooth radial falloff to transparent) */}
+              {/* Ambient Glow Behind Main Photo (pure radial gradient, zero GPU blur cost) */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-x-16 -top-10 -bottom-24 z-0 bg-[radial-gradient(ellipse_at_50%_52%,rgba(210,69,154,0.30)_0%,rgba(230,0,126,0.15)_38%,rgba(157,78,221,0.06)_58%,transparent_75%)] blur-2xl"
+                className="pointer-events-none absolute -inset-x-20 -top-14 -bottom-28 z-0 bg-[radial-gradient(ellipse_at_50%_52%,rgba(210,69,154,0.28)_0%,rgba(230,0,126,0.14)_36%,rgba(157,78,221,0.05)_56%,transparent_72%)]"
               />
 
               <div className="relative z-10 flex items-center justify-center min-h-[380px] sm:min-h-[520px] md:min-h-[560px] w-full max-w-full overflow-visible pb-6 sm:pb-10">
@@ -78,6 +78,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
                       src={ASSETS.friends}
                       alt="Friends Activity Screen"
                       fallbackTitle="Friends Activity"
+                      width={ASSET_DIMENSIONS.friends.width}
+                      height={ASSET_DIMENSIONS.friends.height}
+                      eager
                       imgClassName="w-full h-auto rounded-[16px] sm:rounded-[22px] block object-cover"
                     />
                   </div>
@@ -87,13 +90,16 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
                 <div className="relative z-30 w-[200px] sm:w-[280px] md:w-[320px] transform hover:scale-[1.02] transition-transform duration-500">
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -inset-x-10 -top-6 -bottom-16 rounded-full bg-[radial-gradient(ellipse_at_50%_58%,rgba(210,69,154,0.42)_0%,rgba(230,0,126,0.18)_46%,transparent_74%)] blur-2xl -z-10"
+                    className="pointer-events-none absolute -inset-x-14 -top-10 -bottom-20 rounded-full bg-[radial-gradient(ellipse_at_50%_56%,rgba(210,69,154,0.38)_0%,rgba(230,0,126,0.16)_42%,transparent_72%)] -z-10"
                   />
                   <div className="rounded-2xl sm:rounded-3xl overflow-hidden device-hero-shadow bg-[#1b0314] p-1.5 sm:p-2 border border-white/20">
                     <DeviceImageCard
                       src={ASSETS.dashboard}
                       alt="Musica Dashboard Experience"
                       fallbackTitle="Musica Dashboard"
+                      width={ASSET_DIMENSIONS.dashboard.width}
+                      height={ASSET_DIMENSIONS.dashboard.height}
+                      priority
                       imgClassName="w-full h-auto rounded-[16px] sm:rounded-[22px] block object-cover"
                     />
                   </div>
@@ -106,6 +112,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
                       src={ASSETS.soundMap}
                       alt="Musica Sound Map Overview"
                       fallbackTitle="Sound Map"
+                      width={ASSET_DIMENSIONS.soundMap.width}
+                      height={ASSET_DIMENSIONS.soundMap.height}
+                      eager
                       imgClassName="w-full h-auto rounded-[16px] sm:rounded-[22px] block object-cover"
                     />
                   </div>
@@ -116,7 +125,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
         </section>
 
         {/* FEATURE 1: PERSONALISED DASHBOARD */}
-        <section className="py-24 border-t border-white/10 relative scroll-mt-20 overflow-x-clip" id="dashboard">
+        <section className="py-24 border-t border-white/10 relative scroll-mt-20 overflow-x-clip cv-auto" id="dashboard">
           <div className="max-w-7xl mx-auto px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
               {/* Text */}
@@ -157,13 +166,15 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
               <div className="lg:col-span-6 flex items-center justify-center gap-3 sm:gap-6 relative scroll-mt-20 py-6 sm:py-10 lg:py-8 max-w-full overflow-visible">
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-8 sm:-inset-14 z-0 bg-[radial-gradient(ellipse_at_55%_55%,rgba(210,69,154,0.30)_0%,rgba(230,0,126,0.14)_42%,transparent_72%)] blur-2xl"
+                  className="pointer-events-none absolute -inset-12 sm:-inset-20 z-0 bg-[radial-gradient(ellipse_at_55%_55%,rgba(210,69,154,0.28)_0%,rgba(230,0,126,0.12)_40%,transparent_70%)]"
                 />
                 <div className="relative z-10 w-[150px] sm:w-[200px] md:w-[240px] rounded-2xl sm:rounded-3xl overflow-hidden device-shadow bg-[#180312] p-1.5 border border-white/10 -rotate-2 hover:rotate-0 transition-transform duration-500 shrink-0">
                   <DeviceImageCard
                     src={ASSETS.shareCard}
                     alt="Radiohead Creep Album Artwork"
                     fallbackTitle="Radiohead — Creep"
+                    width={ASSET_DIMENSIONS.shareCard.width}
+                    height={ASSET_DIMENSIONS.shareCard.height}
                     imgClassName="w-full h-auto rounded-[16px] sm:rounded-[20px] block object-cover"
                   />
                 </div>
@@ -172,6 +183,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
                     src={ASSETS.dashboard}
                     alt="Musica Dashboard FINNEAS"
                     fallbackTitle="Musica Dashboard"
+                    width={ASSET_DIMENSIONS.dashboard.width}
+                    height={ASSET_DIMENSIONS.dashboard.height}
                     imgClassName="w-full h-auto rounded-[16px] sm:rounded-[20px] block object-cover"
                   />
                 </div>
@@ -181,7 +194,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
         </section>
 
         {/* FEATURE 2: FRIENDS & GROUPS */}
-        <section className="py-24 border-t border-white/10 relative scroll-mt-20 bg-[#0e0209]/60" id="friends">
+        <section className="py-24 border-t border-white/10 relative scroll-mt-20 bg-[#0e0209]/60 cv-auto" id="friends">
           <div className="max-w-7xl mx-auto px-6 lg:px-8">
             <div className="max-w-3xl mb-16">
               <h2 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-tight mb-4 [text-wrap:balance]">
@@ -209,6 +222,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
                       src={ASSETS.friends}
                       alt="Musica Friends Activity"
                       fallbackTitle="Friends Activity"
+                      width={ASSET_DIMENSIONS.friends.width}
+                      height={ASSET_DIMENSIONS.friends.height}
                       imgClassName="w-full h-auto rounded-[20px] block object-cover"
                     />
                   </div>
@@ -229,6 +244,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
                       src={ASSETS.groups}
                       alt="Musica Groups"
                       fallbackTitle="Musica Groups"
+                      width={ASSET_DIMENSIONS.groups.width}
+                      height={ASSET_DIMENSIONS.groups.height}
                       imgClassName="w-full h-auto rounded-[20px] block object-cover"
                     />
                   </div>
@@ -240,7 +257,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
 
         {/* FEATURE 3: SOUND MAP */}
         <section
-          className="py-28 border-t border-white/10 relative scroll-mt-20 overflow-hidden text-center"
+          className="py-28 border-t border-white/10 relative scroll-mt-20 overflow-hidden text-center cv-auto"
           id="sound-map"
         >
           {/* Orbital rings */}
@@ -249,7 +266,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
             <div className="orbit-ring w-[520px] h-[520px] opacity-75" />
             <div className="orbit-ring w-[760px] h-[760px] opacity-50" />
             <div className="orbit-ring w-[1020px] h-[1020px] opacity-30" />
-            <div className="w-[450px] h-[450px] rounded-full bg-[#d2459a]/15 blur-[140px]" />
+            <div className="w-[700px] h-[700px] rounded-full bg-[radial-gradient(circle,rgba(210,69,154,0.16)_0%,rgba(210,69,154,0.05)_42%,transparent_70%)]" />
           </div>
 
           <div className="max-w-7xl mx-auto px-6 lg:px-8 relative scroll-mt-20 z-10">
@@ -271,6 +288,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
                   src={ASSETS.soundMap}
                   alt="Musica Sound Map Overview"
                   fallbackTitle="Sound Map"
+                  width={ASSET_DIMENSIONS.soundMap.width}
+                  height={ASSET_DIMENSIONS.soundMap.height}
                   imgClassName="w-full h-auto rounded-[20px] block object-cover"
                 />
               </div>
@@ -286,7 +305,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
         <LiveAtmosphereSection />
 
         {/* FEATURE 5: MUSICA INTELLIGENCE */}
-        <section className="py-24 border-t border-white/10 relative scroll-mt-20" id="intelligence">
+        <section className="py-24 border-t border-white/10 relative scroll-mt-20 cv-auto" id="intelligence">
           <div className="max-w-7xl mx-auto px-6 lg:px-8">
             <div className="max-w-3xl mx-auto text-center mb-14">
               <h2 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-tight mb-5 [text-wrap:balance]">
@@ -342,7 +361,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
         </section>
 
         {/* FEATURE 6: OUR STORY */}
-        <section className="py-24 border-t border-white/10 relative scroll-mt-20 bg-[#0e0209]/40" id="story">
+        <section className="py-24 border-t border-white/10 relative scroll-mt-20 bg-[#0e0209]/40 cv-auto" id="story">
           <div className="max-w-7xl mx-auto px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
               {/* Text / Narrative */}
@@ -367,9 +386,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
                   <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 flex items-center gap-4">
                     <img
                       alt="Musica Emblem"
+                      width={44}
+                      height={44}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-11 h-11 rounded-xl object-cover shrink-0"
-                      src={ASSETS.logo}
+                      src={ASSETS.logoSm}
                     />
                     <p className="text-sm font-medium text-white/90 italic">
                       “Connecting people through something they already love.”
@@ -381,10 +404,12 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
               {/* Official Musica Launch Logo Visual */}
               <div className="lg:col-span-5 flex items-center justify-center">
                 <div className="relative scroll-mt-20 w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center">
-                  <div className="absolute inset-0 rounded-full bg-[#d2459a]/25 blur-3xl pointer-events-none" />
+                  <div className="absolute -inset-8 rounded-full bg-[radial-gradient(circle,rgba(210,69,154,0.28)_0%,rgba(210,69,154,0.08)_46%,transparent_72%)] pointer-events-none" />
                   <div className="relative scroll-mt-20 z-10 w-44 h-44 sm:w-56 sm:h-56 rounded-[36px] sm:rounded-[44px] overflow-hidden device-hero-shadow border border-white/20 transform hover:scale-105 transition-transform duration-500">
                     <img
                       alt="Musica Launch Logo"
+                      width={ASSET_DIMENSIONS.logo.width}
+                      height={ASSET_DIMENSIONS.logo.height}
                       loading="lazy"
                       decoding="async"
                       referrerPolicy="no-referrer"
@@ -402,10 +427,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenDownload }
 
         {/* FINAL CALL TO ACTION */}
         <section
-          className="py-28 border-t border-white/10 relative scroll-mt-20 text-center overflow-hidden"
+          className="py-28 border-t border-white/10 relative scroll-mt-20 text-center overflow-hidden cv-auto"
           id="download"
         >
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[400px] bg-gradient-to-r from-[#d2459a]/25 via-[#e6007e]/20 to-transparent blur-[160px] pointer-events-none" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[520px] bg-[radial-gradient(ellipse_at_50%_50%,rgba(210,69,154,0.22)_0%,rgba(230,0,126,0.10)_40%,transparent_70%)] pointer-events-none" />
           <div className="max-w-4xl mx-auto px-6 lg:px-8 relative scroll-mt-20 z-10">
             <h2 className="text-5xl sm:text-7xl font-extrabold tracking-tight text-white leading-none mb-6 [text-wrap:balance]">
               Find your people.

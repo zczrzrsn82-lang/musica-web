@@ -251,8 +251,11 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
 
         <div className="flex items-center gap-3.5 mb-5">
           <img
-            src={ASSETS.logo}
+            src={ASSETS.logoSm}
             alt="Musica App Icon"
+            width={48}
+            height={48}
+            decoding="async"
             referrerPolicy="no-referrer"
             className="w-12 h-12 rounded-2xl object-cover shadow-lg shadow-[#d2459a]/30 border border-white/15"
           />

@@ -199,7 +199,7 @@ service cloud.firestore {
         && data.status in ['sent', 'saved_draft', 'partial_failure']
         && data.provider is string
         && data.provider.size() <= 30
-        && data.provider in ['gmail', 'firestore', 'mailto']
+        && data.provider in ['resend', 'gmail', 'firestore', 'mailto']
         && isValidId(data.createdByUid)
         && data.createdByUid == request.auth.uid
         && isValidEmail(data.createdByEmail)

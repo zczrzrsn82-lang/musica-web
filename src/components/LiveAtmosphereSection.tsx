@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ASSETS } from '../constants/assets';
+import React, { useEffect, useRef, useState } from 'react';
+import { ASSETS, ASSET_DIMENSIONS } from '../constants/assets';
 import { DeviceImageCard } from './DeviceImageCard';
 
 type WeatherKey =
@@ -149,6 +149,8 @@ const WEATHER_CONFIGS: WeatherConfig[] = [
 ];
 
 export const LiveAtmosphereSection: React.FC = () => {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [isInView, setIsInView] = useState(false);
   const [activeWeather, setActiveWeather] = useState<WeatherKey>('lightning');
   const [flashOpacity, setFlashOpacity] = useState(0);
 
@@ -156,7 +158,24 @@ export const LiveAtmosphereSection: React.FC = () => {
     WEATHER_CONFIGS.find((w) => w.key === activeWeather) ?? WEATHER_CONFIGS[3];
 
   useEffect(() => {
-    if (activeWeather !== 'lightning' && activeWeather !== 'storm') {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setIsInView(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setIsInView(Boolean(entries[0]?.isIntersecting));
+      },
+      { rootMargin: '120px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!isInView || (activeWeather !== 'lightning' && activeWeather !== 'storm')) {
       setFlashOpacity(0);
       return;
     }
@@ -178,10 +197,14 @@ export const LiveAtmosphereSection: React.FC = () => {
       window.clearInterval(interval);
       timers.forEach((id) => window.clearTimeout(id));
     };
-  }, [activeWeather]);
+  }, [activeWeather, isInView]);
 
   return (
-    <section className="py-24 border-t border-white/10 relative scroll-mt-20" id="live-atmosphere">
+    <section
+      ref={sectionRef}
+      className="py-24 border-t border-white/10 relative scroll-mt-20 cv-auto"
+      id="live-atmosphere"
+    >
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
         <div className="max-w-3xl mb-16">
           <h2 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-tight mb-4 [text-wrap:balance]">
@@ -234,6 +257,7 @@ export const LiveAtmosphereSection: React.FC = () => {
             <div
               className="relative rounded-2xl border border-white/15 overflow-hidden transition-all duration-700 p-6 min-h-[240px] flex flex-col justify-between"
               id="atmosphere-viewport"
+              data-paused={!isInView ? 'true' : undefined}
             >
               {/* Ambient Dynamic Background Gradient */}
               <div
@@ -252,7 +276,7 @@ export const LiveAtmosphereSection: React.FC = () => {
               <div className="absolute inset-0 pointer-events-none overflow-hidden z-10">
                 {activeWeather === 'sun' && (
                   <div className="w-full h-full relative">
-                    <div className="absolute -top-10 -right-10 w-44 h-44 rounded-full bg-amber-400/20 blur-2xl" />
+                    <div className="absolute -top-14 -right-14 w-56 h-56 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.28)_0%,rgba(251,191,36,0.08)_45%,transparent_72%)]" />
                     <div className="absolute top-4 right-6 anim-sun">
                       <svg
                         className="w-20 h-20 text-amber-300 stroke-current"
@@ -467,6 +491,8 @@ export const LiveAtmosphereSection: React.FC = () => {
                   alt="Radiohead Creep Share Card"
                   fallbackTitle="Radiohead — Creep"
                   fallbackSubtitle="Share Card"
+                  width={ASSET_DIMENSIONS.shareCard.width}
+                  height={ASSET_DIMENSIONS.shareCard.height}
                   imgClassName="w-full h-auto rounded-[20px] block object-cover"
                 />
               </div>

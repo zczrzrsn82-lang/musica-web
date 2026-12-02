@@ -130,3 +130,101 @@ export async function fetchNewsletterServerStatus(
     };
   }
 }
+
+export interface NewsletterCampaignDispatchResult {
+  delivered: number;
+  failed: number;
+  errors: string[];
+  configured: boolean;
+  unauthorized: boolean;
+  staticHost: boolean;
+  provider?: string | null;
+  senderEmail?: string | null;
+}
+
+export async function dispatchNewsletterCampaign(params: {
+  recipients: string[];
+  subject: string;
+  previewText: string;
+  body: string;
+  testflightUrl?: string;
+  idToken: string;
+}): Promise<NewsletterCampaignDispatchResult> {
+  try {
+    const res = await fetch('/api/newsletter/campaign', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${params.idToken}`,
+      },
+      body: JSON.stringify({
+        recipients: params.recipients,
+        subject: params.subject,
+        previewText: params.previewText,
+        body: params.body,
+        testflightUrl: params.testflightUrl || undefined,
+      }),
+    });
+
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      return {
+        delivered: 0,
+        failed: params.recipients.length,
+        errors: ['Cloudflare Worker email route is not deployed on this host yet.'],
+        configured: false,
+        unauthorized: false,
+        staticHost: true,
+      };
+    }
+
+    const data = (await res.json()) as {
+      delivered?: number;
+      failed?: number;
+      errors?: string[];
+      error?: string;
+      configured?: boolean;
+      provider?: string | null;
+      senderEmail?: string | null;
+    };
+
+    if (res.status === 401 || res.status === 403) {
+      return {
+        delivered: 0,
+        failed: params.recipients.length,
+        errors: [data.error || 'Admin authentication expired. Please sign in again.'],
+        configured: true,
+        unauthorized: true,
+        staticHost: false,
+      };
+    }
+
+    const errors: string[] = Array.isArray(data.errors)
+      ? data.errors.filter((e): e is string => typeof e === 'string' && e.trim().length > 0)
+      : [];
+    if (typeof data.error === 'string' && data.error.trim() && !errors.includes(data.error.trim())) {
+      errors.push(data.error.trim());
+    }
+
+    return {
+      delivered: typeof data.delivered === 'number' ? data.delivered : 0,
+      failed: typeof data.failed === 'number' ? data.failed : params.recipients.length,
+      errors,
+      configured: data.configured !== false,
+      unauthorized: false,
+      staticHost: false,
+      provider: typeof data.provider === 'string' ? data.provider : null,
+      senderEmail: typeof data.senderEmail === 'string' ? data.senderEmail : null,
+    };
+  } catch {
+    return {
+      delivered: 0,
+      failed: params.recipients.length,
+      errors: ['Could not reach the Musica email server right now.'],
+      configured: false,
+      unauthorized: false,
+      staticHost: true,
+    };
+  }
+}
+

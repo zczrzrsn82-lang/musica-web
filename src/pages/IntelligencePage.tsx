@@ -361,8 +361,11 @@ export const IntelligencePage: React.FC<IntelligencePageProps> = ({ onNavigate }
                 <div className="flex items-center justify-between gap-4 pb-4 border-b border-white/10">
                   <div className="flex items-center gap-3 min-w-0">
                     <img
-                      src={ASSETS.logo}
+                      src={ASSETS.logoSm}
                       alt="Musica Listening Room"
+                      width={40}
+                      height={40}
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-10 h-10 rounded-xl object-cover shrink-0 border border-white/15"
                     />
@@ -799,8 +802,12 @@ export const IntelligencePage: React.FC<IntelligencePageProps> = ({ onNavigate }
                   <div className="flex items-center justify-between pb-3 border-b border-white/10">
                     <div className="flex items-center gap-2.5">
                       <img
-                        src={ASSETS.logo}
+                        src={ASSETS.logoSm}
                         alt="Musica Junior"
+                        width={24}
+                        height={24}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-6 h-6 rounded-md object-cover"
                       />

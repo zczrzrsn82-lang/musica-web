@@ -36,9 +36,13 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ currentRoute, onNavigate
             >
               <img
                 alt="Musica Logo"
+                width={32}
+                height={32}
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="h-8 w-8 rounded-lg object-cover"
-                src={ASSETS.logo}
+                src={ASSETS.logoSm}
               />
               <span className="text-xl font-bold tracking-tight text-white">Musica</span>
             </a>

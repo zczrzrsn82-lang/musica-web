@@ -15,6 +15,7 @@
 import firebaseConfig from '../firebase-applet-config.json';
 import { verifyMusicaAdminBearerHeader } from '../src/utils/verifyFirebaseAdminJwt';
 import {
+  buildMusicaCampaignEmail,
   buildMusicaWelcomeEmail,
   DEFAULT_PUBLIC_TESTFLIGHT_URL,
 } from '../src/utils/welcomeEmailTemplate';
@@ -394,6 +395,43 @@ async function sendViaResend(params: {
   return { ok: false, status: res.status, message };
 }
 
+async function sendBatchViaResend(params: {
+  apiKey: string;
+  messages: Array<{
+    from: string;
+    to: string[];
+    reply_to: string;
+    subject: string;
+    html: string;
+    text: string;
+    headers: Record<string, string>;
+  }>;
+}): Promise<{ ok: boolean; status: number; message?: string }> {
+  const res = await fetch('https://api.resend.com/emails/batch', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${params.apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(params.messages),
+  });
+
+  if (res.ok) {
+    return { ok: true, status: res.status };
+  }
+
+  let message = 'Resend API rejected the newsletter batch request.';
+  try {
+    const errBody = (await res.json()) as { message?: string; name?: string };
+    if (typeof errBody.message === 'string' && errBody.message.trim()) {
+      message = errBody.message.trim();
+    }
+  } catch {
+    // Keep default message
+  }
+  return { ok: false, status: res.status, message };
+}
+
 async function sendViaBrevo(params: {
   apiKey: string;
   fromName: string;
@@ -712,6 +750,205 @@ async function handleWelcome(
   }
 }
 
+async function handleCampaign(request: Request, env: Env): Promise<Response> {
+  const adminEmail = await verifyMusicaAdminBearerHeader(
+    request.headers.get('authorization'),
+    firebaseConfig.projectId
+  );
+  if (!adminEmail) {
+    return jsonResponse(
+      { delivered: 0, failed: 0, configured: true, error: 'Admin authentication required.' },
+      401
+    );
+  }
+
+  let body: Record<string, unknown> | undefined;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return jsonResponse({ delivered: 0, failed: 0, error: 'Invalid JSON request body.' }, 400);
+  }
+
+  const rawRecipients = Array.isArray(body?.recipients) ? body.recipients : [];
+  const recipientSet = new Set<string>();
+  for (const item of rawRecipients) {
+    if (typeof item !== 'string') continue;
+    const cleaned = item.trim().toLowerCase();
+    if (
+      cleaned &&
+      cleaned.length <= 254 &&
+      !/[\r\n<>]/.test(cleaned) &&
+      EMAIL_PATTERN.test(cleaned)
+    ) {
+      recipientSet.add(cleaned);
+    }
+    if (recipientSet.size >= 500) break;
+  }
+  const recipients = Array.from(recipientSet);
+  if (recipients.length === 0) {
+    return jsonResponse(
+      { delivered: 0, failed: 0, error: 'Please provide at least one valid recipient.' },
+      400
+    );
+  }
+
+  const subject =
+    typeof body?.subject === 'string' ? body.subject.replace(/[\r\n]+/g, ' ').trim() : '';
+  const previewText =
+    typeof body?.previewText === 'string' ? body.previewText.replace(/[\r\n]+/g, ' ').trim() : '';
+  const messageBody = typeof body?.body === 'string' ? body.body.trim() : '';
+
+  if (!subject || subject.length > 200) {
+    return jsonResponse(
+      { delivered: 0, failed: recipients.length, error: 'Subject must be 1–200 characters.' },
+      400
+    );
+  }
+  if (previewText.length > 200) {
+    return jsonResponse(
+      { delivered: 0, failed: recipients.length, error: 'Preview text must be 200 characters or fewer.' },
+      400
+    );
+  }
+  if (!messageBody || messageBody.length > 20000) {
+    return jsonResponse(
+      { delivered: 0, failed: recipients.length, error: 'Message body must be 1–20,000 characters.' },
+      400
+    );
+  }
+
+  const rawTf = typeof body?.testflightUrl === 'string' ? body.testflightUrl.trim() : '';
+  const testflightUrl =
+    rawTf && rawTf.length <= 300 && SAFE_APPLE_TESTFLIGHT_PATTERN.test(rawTf) ? rawTf : undefined;
+
+  const cfg = getEmailProviderConfig(env);
+  if (!cfg.provider) {
+    return jsonResponse(
+      {
+        delivered: 0,
+        failed: recipients.length,
+        configured: false,
+        error:
+          'RESEND_API_KEY is not configured yet on Cloudflare Workers. Run `npx wrangler secret put RESEND_API_KEY` and redeploy.',
+      },
+      200
+    );
+  }
+
+  const siteOrigin = resolveSafeSiteOrigin(request);
+  let delivered = 0;
+  let failed = 0;
+  const errors: string[] = [];
+
+  if (cfg.provider === 'resend') {
+    const CHUNK_SIZE = 100;
+    for (let i = 0; i < recipients.length; i += CHUNK_SIZE) {
+      const chunk = recipients.slice(i, i + CHUNK_SIZE);
+      if (chunk.length === 1) {
+        const emailContent = buildMusicaCampaignEmail({
+          subject,
+          previewText,
+          body: messageBody,
+          testflightUrl,
+          recipientEmail: chunk[0],
+          siteOrigin,
+        });
+        const sendRes = await sendViaResend({
+          apiKey: cfg.apiKey,
+          from: cfg.fromHeader,
+          replyTo: cfg.replyTo,
+          to: chunk[0],
+          subject: emailContent.subject,
+          html: emailContent.html,
+          text: emailContent.text,
+          unsubscribeUrl: emailContent.unsubscribeUrl,
+        });
+        if (sendRes.ok) {
+          delivered += 1;
+        } else {
+          failed += 1;
+          if (sendRes.message && !errors.includes(sendRes.message)) {
+            errors.push(sendRes.message);
+          }
+        }
+      } else {
+        const messages = chunk.map((recipientEmail) => {
+          const emailContent = buildMusicaCampaignEmail({
+            subject,
+            previewText,
+            body: messageBody,
+            testflightUrl,
+            recipientEmail,
+            siteOrigin,
+          });
+          return {
+            from: cfg.fromHeader,
+            to: [recipientEmail],
+            reply_to: cfg.replyTo,
+            subject: emailContent.subject,
+            html: emailContent.html,
+            text: emailContent.text,
+            headers: {
+              'List-Unsubscribe': `<${emailContent.unsubscribeUrl}>`,
+            },
+          };
+        });
+        const batchRes = await sendBatchViaResend({
+          apiKey: cfg.apiKey,
+          messages,
+        });
+        if (batchRes.ok) {
+          delivered += chunk.length;
+        } else {
+          failed += chunk.length;
+          if (batchRes.message && !errors.includes(batchRes.message)) {
+            errors.push(batchRes.message);
+          }
+        }
+      }
+    }
+  } else {
+    for (const recipientEmail of recipients) {
+      const emailContent = buildMusicaCampaignEmail({
+        subject,
+        previewText,
+        body: messageBody,
+        testflightUrl,
+        recipientEmail,
+        siteOrigin,
+      });
+      const sendRes = await sendViaBrevo({
+        apiKey: cfg.apiKey,
+        fromName: cfg.fromName,
+        fromEmail: cfg.fromEmail,
+        replyTo: cfg.replyTo,
+        to: recipientEmail,
+        subject: emailContent.subject,
+        html: emailContent.html,
+        text: emailContent.text,
+        unsubscribeUrl: emailContent.unsubscribeUrl,
+      });
+      if (sendRes.ok) {
+        delivered += 1;
+      } else {
+        failed += 1;
+        if (sendRes.message && !errors.includes(sendRes.message)) {
+          errors.push(sendRes.message);
+        }
+      }
+    }
+  }
+
+  return jsonResponse({
+    delivered,
+    failed,
+    errors,
+    configured: true,
+    provider: cfg.provider,
+    senderEmail: cfg.fromEmail,
+  });
+}
+
 export default {
   async fetch(
     request: Request,
@@ -727,6 +964,10 @@ export default {
 
     if (pathname === '/api/newsletter/welcome' && request.method === 'POST') {
       return handleWelcome(request, env, ctx);
+    }
+
+    if (pathname === '/api/newsletter/campaign' && request.method === 'POST') {
+      return handleCampaign(request, env);
     }
 
     if (pathname === '/ads.txt' && request.method === 'GET') {

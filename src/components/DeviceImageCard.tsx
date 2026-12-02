@@ -8,6 +8,10 @@ interface DeviceImageCardProps {
   fallbackSubtitle?: string;
   className?: string;
   imgClassName?: string;
+  width?: number;
+  height?: number;
+  priority?: boolean;
+  eager?: boolean;
 }
 
 export const DeviceImageCard: React.FC<DeviceImageCardProps> = ({
@@ -17,6 +21,10 @@ export const DeviceImageCard: React.FC<DeviceImageCardProps> = ({
   fallbackSubtitle = 'Musica for iOS',
   className = '',
   imgClassName = 'w-full h-auto rounded-[20px] block object-cover',
+  width,
+  height,
+  priority = false,
+  eager = false,
 }) => {
   const [hasError, setHasError] = useState(false);
 
@@ -34,12 +42,17 @@ export const DeviceImageCard: React.FC<DeviceImageCardProps> = ({
     );
   }
 
+  const shouldLoadEager = priority || eager;
+
   return (
     <img
       src={src}
       alt={alt}
-      loading="lazy"
-      decoding="async"
+      width={width}
+      height={height}
+      loading={shouldLoadEager ? 'eager' : 'lazy'}
+      decoding={priority ? 'sync' : 'async'}
+      fetchPriority={priority ? 'high' : undefined}
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
       className={imgClassName}

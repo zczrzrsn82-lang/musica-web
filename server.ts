@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { verifyMusicaAdminBearerHeader } from './src/utils/verifyFirebaseAdminJwt';
 import {
+  buildMusicaCampaignEmail,
   buildMusicaWelcomeEmail,
   DEFAULT_PUBLIC_TESTFLIGHT_URL,
 } from './src/utils/welcomeEmailTemplate';
@@ -287,7 +288,7 @@ function isRateLimited(ip: string, normalizedEmail: string, now: number): string
 async function startServer(): Promise<void> {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '4kb' }));
+  app.use(express.json({ limit: '128kb' }));
 
   app.use('/api/newsletter', (req: Request, res: Response, next) => {
     const origin = req.get('origin');
@@ -295,7 +296,7 @@ async function startServer(): Promise<void> {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
       if (req.method === 'OPTIONS') {
         res.status(204).end();
         return;
@@ -557,6 +558,251 @@ async function startServer(): Promise<void> {
     }
   });
 
+  app.post('/api/newsletter/campaign', async (req: Request, res: Response) => {
+    const adminEmail = await verifyMusicaAdminBearerHeader(
+      req.get('authorization'),
+      firebaseProjectId
+    );
+    if (!adminEmail) {
+      res
+        .status(401)
+        .json({ delivered: 0, failed: 0, configured: true, error: 'Admin authentication required.' });
+      return;
+    }
+
+    const body = req.body as Record<string, unknown> | undefined;
+    const rawRecipients = Array.isArray(body?.recipients) ? body.recipients : [];
+    const recipientSet = new Set<string>();
+    for (const item of rawRecipients) {
+      if (typeof item !== 'string') continue;
+      const cleaned = item.trim().toLowerCase();
+      if (
+        cleaned &&
+        cleaned.length <= 254 &&
+        !/[\r\n<>]/.test(cleaned) &&
+        EMAIL_PATTERN.test(cleaned)
+      ) {
+        recipientSet.add(cleaned);
+      }
+      if (recipientSet.size >= 500) break;
+    }
+    const recipients = Array.from(recipientSet);
+    if (recipients.length === 0) {
+      res
+        .status(400)
+        .json({ delivered: 0, failed: 0, error: 'Please provide at least one valid recipient.' });
+      return;
+    }
+
+    const subject =
+      typeof body?.subject === 'string' ? body.subject.replace(/[\r\n]+/g, ' ').trim() : '';
+    const previewText =
+      typeof body?.previewText === 'string'
+        ? body.previewText.replace(/[\r\n]+/g, ' ').trim()
+        : '';
+    const messageBody = typeof body?.body === 'string' ? body.body.trim() : '';
+
+    if (!subject || subject.length > 200) {
+      res
+        .status(400)
+        .json({ delivered: 0, failed: recipients.length, error: 'Subject must be 1–200 characters.' });
+      return;
+    }
+    if (previewText.length > 200) {
+      res.status(400).json({
+        delivered: 0,
+        failed: recipients.length,
+        error: 'Preview text must be 200 characters or fewer.',
+      });
+      return;
+    }
+    if (!messageBody || messageBody.length > 20000) {
+      res.status(400).json({
+        delivered: 0,
+        failed: recipients.length,
+        error: 'Message body must be 1–20,000 characters.',
+      });
+      return;
+    }
+
+    const rawTf = typeof body?.testflightUrl === 'string' ? body.testflightUrl.trim() : '';
+    const testflightUrl =
+      rawTf && rawTf.length <= 300 && SAFE_APPLE_TESTFLIGHT_PATTERN.test(rawTf)
+        ? rawTf
+        : undefined;
+
+    const resend = getResendConfig();
+    const smtp = getSmtpConfig();
+    const transporter = resend.apiKey ? null : getTransporter();
+    if (!resend.apiKey && !transporter) {
+      res.status(200).json({
+        delivered: 0,
+        failed: recipients.length,
+        configured: false,
+        error: 'RESEND_API_KEY is not configured on the server yet.',
+      });
+      return;
+    }
+
+    const siteOrigin = resolveSafeSiteOrigin(req);
+    let delivered = 0;
+    let failed = 0;
+    const errors: string[] = [];
+
+    if (resend.apiKey) {
+      const CHUNK_SIZE = 100;
+      for (let i = 0; i < recipients.length; i += CHUNK_SIZE) {
+        const chunk = recipients.slice(i, i + CHUNK_SIZE);
+        try {
+          if (chunk.length === 1) {
+            const emailContent = buildMusicaCampaignEmail({
+              subject,
+              previewText,
+              body: messageBody,
+              testflightUrl,
+              recipientEmail: chunk[0],
+              siteOrigin,
+            });
+            const resendRes = await fetch('https://api.resend.com/emails', {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${resend.apiKey}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                from: resend.fromHeader,
+                to: [chunk[0]],
+                reply_to: resend.replyTo,
+                subject: emailContent.subject,
+                text: emailContent.text,
+                html: emailContent.html,
+                headers: {
+                  'List-Unsubscribe': `<${emailContent.unsubscribeUrl}>`,
+                },
+              }),
+              signal: AbortSignal.timeout(15000),
+            });
+            if (resendRes.ok) {
+              delivered += 1;
+            } else {
+              failed += 1;
+              let errMsg = 'Resend API rejected the newsletter email.';
+              try {
+                const errBody = (await resendRes.json()) as { message?: string };
+                if (typeof errBody.message === 'string' && errBody.message.trim()) {
+                  errMsg = errBody.message.trim();
+                }
+              } catch {
+                // Keep default error
+              }
+              if (!errors.includes(errMsg)) errors.push(errMsg);
+            }
+          } else {
+            const messages = chunk.map((recipientEmail) => {
+              const emailContent = buildMusicaCampaignEmail({
+                subject,
+                previewText,
+                body: messageBody,
+                testflightUrl,
+                recipientEmail,
+                siteOrigin,
+              });
+              return {
+                from: resend.fromHeader,
+                to: [recipientEmail],
+                reply_to: resend.replyTo,
+                subject: emailContent.subject,
+                text: emailContent.text,
+                html: emailContent.html,
+                headers: {
+                  'List-Unsubscribe': `<${emailContent.unsubscribeUrl}>`,
+                },
+              };
+            });
+            const batchRes = await fetch('https://api.resend.com/emails/batch', {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${resend.apiKey}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(messages),
+              signal: AbortSignal.timeout(20000),
+            });
+            if (batchRes.ok) {
+              delivered += chunk.length;
+            } else {
+              failed += chunk.length;
+              let errMsg = 'Resend API rejected the newsletter batch.';
+              try {
+                const errBody = (await batchRes.json()) as { message?: string };
+                if (typeof errBody.message === 'string' && errBody.message.trim()) {
+                  errMsg = errBody.message.trim();
+                }
+              } catch {
+                // Keep default error
+              }
+              if (!errors.includes(errMsg)) errors.push(errMsg);
+            }
+          }
+        } catch {
+          failed += chunk.length;
+          if (!errors.includes('Could not reach Resend API right now.')) {
+            errors.push('Could not reach Resend API right now.');
+          }
+        }
+      }
+      res.status(200).json({
+        delivered,
+        failed,
+        errors,
+        configured: true,
+        provider: 'resend',
+        senderEmail: resend.fromEmail,
+      });
+      return;
+    }
+
+    if (transporter) {
+      for (const recipientEmail of recipients) {
+        const emailContent = buildMusicaCampaignEmail({
+          subject,
+          previewText,
+          body: messageBody,
+          testflightUrl,
+          recipientEmail,
+          siteOrigin,
+        });
+        try {
+          await transporter.sendMail({
+            from: `${smtp.fromName} <${smtp.user}>`,
+            to: recipientEmail,
+            replyTo: `${smtp.fromName} <${smtp.user}>`,
+            subject: emailContent.subject,
+            text: emailContent.text,
+            html: emailContent.html,
+            headers: {
+              'List-Unsubscribe': `<${emailContent.unsubscribeUrl}>`,
+            },
+          });
+          delivered += 1;
+        } catch {
+          failed += 1;
+          if (!errors.includes('SMTP could not deliver to one or more recipients.')) {
+            errors.push('SMTP could not deliver to one or more recipients.');
+          }
+        }
+      }
+      res.status(200).json({
+        delivered,
+        failed,
+        errors,
+        configured: true,
+        provider: 'smtp',
+        senderEmail: smtp.user,
+      });
+    }
+  });
+
   app.get('/ads.txt', async (_req: Request, res: Response) => {
     const clientId = await getActiveAdSenseClientId();
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
@@ -600,6 +846,15 @@ async function startServer(): Promise<void> {
       ? fs.readFileSync(distIndexPath, 'utf8')
       : null;
 
+    app.use(
+      '/assets',
+      express.static(path.resolve(distDir, 'assets'), {
+        index: false,
+        setHeaders: (res) => {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        },
+      })
+    );
     app.use(express.static(distDir, { index: false }));
     app.get('*', async (_req: Request, res: Response) => {
       if (!baseIndexHtml) {
