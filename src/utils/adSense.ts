@@ -208,6 +208,11 @@ export async function loadAdSenseConfigFromFirestore(): Promise<AdSenseRuntimeCo
       headers: { Accept: 'application/json' },
     });
 
+    if (response.status === 404) {
+      // Document not created yet — use defaults silently
+      return getEffectiveAdConfig();
+    }
+
     if (response.ok) {
       const payload = (await response.json()) as FirestoreRestDoc;
       const f = payload.fields;

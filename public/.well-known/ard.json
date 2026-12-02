@@ -1,5 +1,25 @@
 {
   "name": "Musica",
   "description": "Connecting people musically and socially.",
-  "url": "https://musica.irish/"
+  "url": "https://musica.irish/",
+  "entries": [
+    {
+      "name": "Musica Web Application",
+      "description": "Social music platform and TestFlight experience",
+      "url": "https://musica.irish/",
+      "type": "website"
+    },
+    {
+      "name": "TestFlight Invite",
+      "description": "Join the Musica beta on iOS via Apple TestFlight",
+      "url": "https://testflight.apple.com/app/testflight/id899247664",
+      "type": "application"
+    },
+    {
+      "name": "XML Sitemap",
+      "description": "Search engine sitemap for Musica",
+      "url": "https://musica.irish/sitemap.xml",
+      "type": "sitemap"
+    }
+  ]
 }

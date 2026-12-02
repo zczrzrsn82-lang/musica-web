@@ -243,7 +243,7 @@ export const LiveAtmosphereSection: React.FC = () => {
                       className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-300 cursor-pointer whitespace-nowrap shrink-0 ${
                         isActive
                           ? 'bg-[#d2459a] text-white shadow-md shadow-[#d2459a]/40 scale-105'
-                          : 'bg-white/[0.06] border border-white/10 text-white/80 hover:text-white hover:bg-white/10'
+                          : 'bg-white/[0.08] border border-white/25 text-white/95 hover:text-white hover:bg-white/15'
                       }`}
                     >
                       {weather.label}

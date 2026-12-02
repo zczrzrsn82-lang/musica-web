@@ -88,7 +88,9 @@ async function getActiveAdSenseClientId(forceRefresh = false): Promise<string | 
         headers: { Accept: 'application/json' },
         signal: AbortSignal.timeout(3000),
       });
-      if (response.ok) {
+      if (response.status === 404) {
+        // Document not created yet — use defaults silently
+      } else if (response.ok) {
         const data = (await response.json()) as {
           fields?: {
             enabled?: { booleanValue?: boolean };
