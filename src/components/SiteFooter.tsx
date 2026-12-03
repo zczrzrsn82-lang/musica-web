@@ -62,7 +62,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ currentRoute, onNavigate
                 </svg>
               </a>
               <a
-                href="https://tiktok.com/@musica"
+                href="https://tiktok.com/@musica__app"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Musica on TikTok"

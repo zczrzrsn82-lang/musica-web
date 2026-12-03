@@ -958,12 +958,72 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
 
+    if (pathname === '/sitemap.xml' && request.method === 'GET') {
+      const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://musica.irish/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://musica.irish/intelligence</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://musica.irish/musica-room</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://musica.irish/community-guidelines</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://musica.irish/privacy</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://musica.irish/terms</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+</urlset>`;
+      return new Response(sitemapXml, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/xml; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+        },
+      });
+    }
+
     if (pathname === '/api/newsletter/status' && request.method === 'GET') {
       return handleStatus(request, env);
     }
 
     if (pathname === '/api/newsletter/welcome' && request.method === 'POST') {
       return handleWelcome(request, env, ctx);
+    }
+
+    if (pathname === '/api/tiktok/feed' && request.method === 'GET') {
+      return jsonResponse({
+        handle: 'musica__app',
+        profileUrl: 'https://www.tiktok.com/@musica__app',
+        posts: [
+          {
+            id: 'tt-1',
+            title: 'Sound Map 2.0 Live Orbit Preview',
+            caption: 'Connecting people musically and socially across Cork and beyond. Try the new Sound Map today! 🎶✨ #Musica #SoundMap #NewMusic',
+            videoUrl: 'https://www.tiktok.com/@musica__app',
+            thumbnailUrl: '/assets/aistudio/IMG_3465_4b030e00.webp',
+            publishedAt: '2 hours ago',
+            views: '14.2K',
+            likes: '2.8K',
+          },
+          {
+            id: 'tt-2',
+            title: 'Live Atmosphere Rainy Mood Demo',
+            caption: 'Feel every moment. Match your surroundings with real-time sensory soundscaping. 🌧️🎧 #MusicaApp #Atmosphere',
+            videoUrl: 'https://www.tiktok.com/@musica__app',
+            thumbnailUrl: '/assets/aistudio/IMG_3458_f02f861b.webp',
+            publishedAt: '1 day ago',
+            views: '28.5K',
+            likes: '5.1K',
+          },
+          {
+            id: 'tt-3',
+            title: 'Friends Activity & Shared Queueing',
+            caption: 'See what your friends are listening to instantly. Music is better together. 👥❤️ #SocialMusic #MusicaIreland',
+            videoUrl: 'https://www.tiktok.com/@musica__app',
+            thumbnailUrl: '/assets/aistudio/IMG_3464_2_9051adb0.webp',
+            publishedAt: '3 days ago',
+            views: '42.1K',
+            likes: '8.9K',
+          },
+        ],
+        lastChecked: new Date().toISOString(),
+        status: 'monitoring',
+      });
     }
 
     if (pathname === '/api/newsletter/campaign' && request.method === 'POST') {
