@@ -43,7 +43,7 @@ function normalizePath(pathname: string): RoutePath {
   if (clean === '/privacy') return '/privacy';
   if (clean === '/community-guidelines') return '/community-guidelines';
   if (clean === '/terms') return '/terms';
-  if (clean === '/hotstuff') return '/hotstuff';
+  if (clean === '/hotstuff' || clean === '/admin') return '/hotstuff';
   return '/';
 }
 
