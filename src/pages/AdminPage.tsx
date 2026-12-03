@@ -41,7 +41,6 @@ import {
   X,
 } from 'lucide-react';
 import { useFirebase } from '../context/FirebaseContext';
-import { AppAdminWorkspace } from './AppAdminWorkspace';
 import {
   BLUEPRINT_MAX_BODY_LEN,
   BLUEPRINT_MAX_EMAIL_LEN,
@@ -150,7 +149,7 @@ const ROOM_DESTINATIONS: Array<{
   { id: 'intelligence', label: 'Musica Intelligence', targetPath: '/intelligence', targetHash: '', targetLabel: 'Explore Musica Intelligence' },
 ];
 
-type AdminTab = 'subscribers' | 'compose' | 'history' | 'musica-room' | 'ads' | 'app-admin';
+type AdminTab = 'subscribers' | 'compose' | 'history' | 'musica-room' | 'ads';
 type StatusFilter = 'all' | 'active' | 'unsubscribed';
 
 function escapeCsvCell(value: string): string {
@@ -1809,14 +1808,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
               <Coins className="w-4 h-4" aria-hidden="true" />
               Ads &amp; Revenue
             </button>
-            <button type="button" role="tab" id="app-admin-tab" aria-controls="app-admin-workspace"
-              aria-selected={activeTab === 'app-admin'} onClick={() => setActiveTab('app-admin')}
-              className={`min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${activeTab === 'app-admin' ? 'bg-[#d2459a] text-white' : 'text-white/70 hover:text-white'}`}
-            >
-              <ShieldAlert className="w-4 h-4" aria-hidden="true" />
-              App Admin
-            </button>
           </div>
+          <a
+            href="https://musica-admin.dusky-book-5592.chatgpt.site/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="App Admin (opens in a new tab)"
+            className="min-h-[40px] inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2 text-xs font-medium text-white/70 hover:text-white"
+          >
+            <ShieldAlert className="w-4 h-4" aria-hidden="true" />
+            App Admin
+            <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+          </a>
           {unsubscribedCount > 0 && activeTab === 'subscribers' && (
             <span className="text-xs text-white/45 tabular-nums">
               {unsubscribedCount} unsubscribed
@@ -1827,8 +1830,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         {/* =====================================================================
             TAB 1: SUBSCRIBERS
            ===================================================================== */}
-        {activeTab === 'app-admin' && <AppAdminWorkspace />}
-
         {activeTab === 'subscribers' && (
           <section className="space-y-5">
             {/* TestFlight Beta Link & Auto-Send Configuration Bar */}
