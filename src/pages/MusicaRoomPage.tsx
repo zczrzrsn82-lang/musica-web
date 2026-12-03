@@ -84,38 +84,7 @@ export const MusicaRoomPage: React.FC<MusicaRoomPageProps> = ({
   onNavigate,
 }) => {
   const [updates, setUpdates] = useState<ReleaseUpdate[]>([]);
-  const [tiktokPosts, setTiktokPosts] = useState<TikTokPost[]>([
-    {
-      id: 'tt-1',
-      title: 'Sound Map 2.0 Live Orbit Preview',
-      caption: 'Connecting people musically and socially across Cork and beyond. Try the new Sound Map today! 🎶✨ #Musica #SoundMap #NewMusic',
-      videoUrl: 'https://www.tiktok.com/@musica__app',
-      thumbnailUrl: '/assets/aistudio/IMG_3465_4b030e00.webp',
-      publishedAt: '2 hours ago',
-      views: '14.2K',
-      likes: '2.8K',
-    },
-    {
-      id: 'tt-2',
-      title: 'Live Atmosphere Rainy Mood Demo',
-      caption: 'Feel every moment. Match your surroundings with real-time sensory soundscaping. 🌧️🎧 #MusicaApp #Atmosphere',
-      videoUrl: 'https://www.tiktok.com/@musica__app',
-      thumbnailUrl: '/assets/aistudio/IMG_3458_f02f861b.webp',
-      publishedAt: '1 day ago',
-      views: '28.5K',
-      likes: '5.1K',
-    },
-    {
-      id: 'tt-3',
-      title: 'Friends Activity & Shared Queueing',
-      caption: 'See what your friends are listening to instantly. Music is better together. 👥❤️ #SocialMusic #MusicaIreland',
-      videoUrl: 'https://www.tiktok.com/@musica__app',
-      thumbnailUrl: '/assets/aistudio/IMG_3464_2_9051adb0.webp',
-      publishedAt: '3 days ago',
-      views: '42.1K',
-      likes: '8.9K',
-    },
-  ]);
+  const [tiktokPosts, setTiktokPosts] = useState<TikTokPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [fatalError, setFatalError] = useState<Error | null>(null);
   const [activeFilter, setActiveFilter] = useState<UpdateCategory>('all');
@@ -281,65 +250,67 @@ export const MusicaRoomPage: React.FC<MusicaRoomPageProps> = ({
         </section>
 
         {/* Monitored TikTok Feed (@musica__app) */}
-        <section className="mb-14 rounded-3xl border border-[#d2459a]/35 bg-gradient-to-br from-[#23061a]/85 via-[#150410]/90 to-[#0d020a]/95 p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/10">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#ffafd6]">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-                TikTok Live Monitor · @musica__app
+        {tiktokPosts.length > 0 && (
+          <section className="mb-14 rounded-3xl border border-[#d2459a]/35 bg-gradient-to-br from-[#23061a]/85 via-[#150410]/90 to-[#0d020a]/95 p-6 sm:p-8 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/10">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#ffafd6]">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+                  TikTok Live Monitor · @musica__app
+                </div>
+                <h2 className="text-xl sm:text-2xl font-bold text-white">
+                  Latest Videos &amp; Soundbites
+                </h2>
               </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-white">
-                Latest Videos &amp; Soundbites
-              </h2>
-            </div>
-            <a
-              href="https://www.tiktok.com/@musica__app"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] px-5 py-2 text-xs font-semibold text-white hover:opacity-95 shadow-lg shadow-[#d2459a]/25 transition whitespace-nowrap shrink-0"
-            >
-              Follow @musica__app →
-            </a>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {tiktokPosts.map((post) => (
               <a
-                key={post.id}
-                href={post.videoUrl}
+                href="https://www.tiktok.com/@musica__app"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group relative rounded-2xl border border-white/12 bg-black/40 overflow-hidden flex flex-col justify-between hover:border-[#d2459a]/50 transition-all duration-300 hover:shadow-xl hover:shadow-[#d2459a]/15 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#d2459a] to-[#ff2d7a] px-5 py-2 text-xs font-semibold text-white hover:opacity-95 shadow-lg shadow-[#d2459a]/25 transition whitespace-nowrap shrink-0"
               >
-                <div className="relative aspect-[9/16] max-h-[280px] w-full overflow-hidden bg-black/60">
-                  <img
-                    src={post.thumbnailUrl}
-                    alt={post.title}
-                    width={400}
-                    height={711}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0d020a] via-transparent to-black/30" />
-                  <div className="absolute top-3 right-3 rounded-full bg-black/60 backdrop-blur-md border border-white/20 px-2.5 py-1 text-[10px] font-semibold text-white tabular-nums">
-                    ▶ {post.views}
-                  </div>
-                </div>
-                <div className="p-4 space-y-2">
-                  <p className="text-[11px] font-semibold text-[#ffafd6]">{post.publishedAt}</p>
-                  <h3 className="text-sm font-bold text-white group-hover:text-[#ffafd6] transition-colors line-clamp-1">
-                    {post.title}
-                  </h3>
-                  <p className="text-xs text-white/70 line-clamp-2 leading-relaxed">
-                    {post.caption}
-                  </p>
-                </div>
+                Follow @musica__app →
               </a>
-            ))}
-          </div>
-        </section>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {tiktokPosts.map((post) => (
+                <a
+                  key={post.id}
+                  href={post.videoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group relative rounded-2xl border border-white/12 bg-black/40 overflow-hidden flex flex-col justify-between hover:border-[#d2459a]/50 transition-all duration-300 hover:shadow-xl hover:shadow-[#d2459a]/15 cursor-pointer"
+                >
+                  <div className="relative aspect-[9/16] max-h-[280px] w-full overflow-hidden bg-black/60">
+                    <img
+                      src={post.thumbnailUrl}
+                      alt={post.title}
+                      width={400}
+                      height={711}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0d020a] via-transparent to-black/30" />
+                    <div className="absolute top-3 right-3 rounded-full bg-black/60 backdrop-blur-md border border-white/20 px-2.5 py-1 text-[10px] font-semibold text-white tabular-nums">
+                      ▶ {post.views}
+                    </div>
+                  </div>
+                  <div className="p-4 space-y-2">
+                    <p className="text-[11px] font-semibold text-[#ffafd6]">{post.publishedAt}</p>
+                    <h3 className="text-sm font-bold text-white group-hover:text-[#ffafd6] transition-colors line-clamp-1">
+                      {post.title}
+                    </h3>
+                    <p className="text-xs text-white/70 line-clamp-2 leading-relaxed">
+                      {post.caption}
+                    </p>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Loading State */}
         {loading ? (
