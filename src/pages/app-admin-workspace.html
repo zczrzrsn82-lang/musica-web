@@ -1,0 +1,1322 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="referrer" content="no-referrer"><title>Musica · Admin</title><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><style>:root {
+  color-scheme: dark;
+  --bg: #101014;
+  --surface: #17161d;
+  --line: #2d2a35;
+  --text: #f1eef6;
+  --muted: #a39cad;
+  --pink: #ff77ad;
+  --amber: #dfb77c;
+  --green: #9bceba;
+  font:
+    14px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+button,
+a,
+input,
+textarea,
+select {
+  outline-offset: 4px;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 9px 15px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  font-weight: 550;
+  transition: background 0.15s;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.primary {
+  background: var(--pink);
+  color: #25101b;
+}
+.primary:hover:not(:disabled) {
+  background: #ff9bc4;
+}
+.secondary {
+  background: #201d27;
+  color: var(--text);
+  border-color: var(--line);
+}
+.secondary:hover:not(:disabled) {
+  background: #302735;
+}
+.danger {
+  background: #3d202b;
+  color: #ffc2d8;
+  border-color: #714256;
+}
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 235px;
+  background: #141218;
+  border-right: 1px solid var(--line);
+  padding: 35px 19px 25px;
+  display: flex;
+  flex-direction: column;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 31px;
+  font-weight: 750;
+  letter-spacing: -1.4px;
+  line-height: 1.2;
+  padding: 0 10px 40px;
+}
+.brand small {
+  display: block;
+  letter-spacing: 1.6px;
+  font-size: 8px;
+  font-weight: 450;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 41px;
+  border-radius: 12px;
+  background: var(--pink);
+  color: #23101a;
+  font-size: 30px;
+  font-style: italic;
+}
+.nav-label {
+  font-size: 9px;
+  letter-spacing: 1.8px;
+  color: #81798e;
+  margin: 7px 13px 13px;
+}
+.nav-label.lower {
+  margin-top: 34px;
+}
+nav {
+  display: grid;
+  gap: 5px;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 10px 13px;
+  border-radius: 7px;
+  color: #aaa1b5;
+  font-size: 17px;
+}
+nav a span {
+  font-size: 12px;
+}
+nav a small {
+  margin-left: auto;
+  font-size: 10px;
+}
+nav a:hover {
+  background: #211b28;
+}
+nav a[aria-current="page"] {
+  background: #32202c;
+  color: #ffa5ca;
+}
+.local {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 30px 12px 0;
+  font-size: 11px;
+}
+.local small {
+  display: block;
+  color: #81798e;
+  font-size: 9px;
+  margin-top: 4px;
+}
+.local i {
+  width: 6px;
+  height: 6px;
+  background: var(--green);
+  border-radius: 50%;
+}
+.main-shell {
+  margin-left: 235px;
+}
+header {
+  height: 77px;
+  padding: 0 42px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+}
+.slash {
+  padding: 0 15px;
+  color: #53485c;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+header button {
+  font-size: 12px;
+  padding: 7px 13px;
+}
+.badge {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: var(--muted);
+  font-size: 10px;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+.badge.warning {
+  color: var(--amber);
+  border-color: #55442c;
+  background: #251f17;
+}
+.badge.ok {
+  color: var(--green);
+  border-color: #355347;
+  background: #18231f;
+}
+main {
+  max-width: 1530px;
+  margin: auto;
+  padding: 45px 44px 70px;
+  min-height: calc(100vh - 132px);
+}
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 37px;
+}
+.eyebrow {
+  font-size: 9px;
+  letter-spacing: 1.8px;
+  color: var(--muted);
+  font-weight: 600;
+  margin: 0 0 9px;
+}
+h1 {
+  font-size: 37px;
+  letter-spacing: -1.6px;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0 0 12px;
+}
+h1 span {
+  color: var(--pink);
+}
+h2 {
+  font-size: 16px;
+  font-weight: 550;
+  margin: 0;
+  letter-spacing: -0.2px;
+}
+h3 {
+  font-size: 15px;
+  font-weight: 550;
+  margin: 15px 0 7px;
+}
+p {
+  margin: 0 0 16px;
+}
+.muted {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 26px 0;
+  margin-bottom: 43px;
+}
+.metrics > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 28px;
+  border-right: 1px solid var(--line);
+}
+.metrics > div:first-child {
+  padding-left: 0;
+}
+.metrics > div:last-child {
+  border: 0;
+}
+.metrics span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.metrics strong {
+  font-size: 39px;
+  font-weight: 450;
+  letter-spacing: -1px;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+}
+.metrics .text-value {
+  font-size: 20px;
+  letter-spacing: -0.5px;
+}
+.metrics small {
+  color: #92869f;
+  font-size: 10px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 44px;
+}
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 17px;
+}
+.section-heading a {
+  font-size: 11px;
+  color: var(--muted);
+}
+.section-heading a:hover {
+  color: var(--pink);
+}
+.empty {
+  border: 1px dashed #3a3041;
+  border-radius: 10px;
+  min-height: 315px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 35px 28px;
+}
+.empty-icon {
+  font-size: 25px;
+  color: #ad98b8;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #423047;
+  border-radius: 14px;
+  background: #251b2a;
+}
+.empty p {
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 390px;
+  margin-bottom: 20px;
+}
+.empty button {
+  font-size: 12px;
+  margin-top: 7px;
+}
+.empty.compact {
+  border: 0;
+  min-height: 240px;
+  padding: 20px 10px;
+}
+.empty.large {
+  max-width: 850px;
+  min-height: 390px;
+  margin-top: 48px;
+}
+.empty.large h2 {
+  margin: 22px 0 13px;
+}
+.empty.large p {
+  max-width: 540px;
+}
+.source {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  border-bottom: 1px solid var(--line);
+  padding: 17px 0;
+  font-size: 12px;
+}
+.source small {
+  display: block;
+  font-size: 10px;
+  color: #8c7f99;
+  margin-top: 4px;
+}
+.footnote {
+  color: #8c7f99;
+  font-size: 10px;
+  line-height: 1.7;
+  margin-top: 16px;
+  max-width: 560px;
+}
+.notice {
+  border-left: 2px solid var(--amber);
+  background: #261f1b;
+  color: #e4c9b0;
+  font-size: 12px;
+  padding: 13px 17px;
+  margin-bottom: 25px;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--line);
+}
+.grow {
+  flex: 1;
+}
+input,
+textarea,
+select {
+  background: var(--surface);
+  border: 1px solid #3a3042;
+  border-radius: 7px;
+  padding: 10px 12px;
+  color: var(--text);
+  width: 100%;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #887b95;
+}
+select {
+  width: auto;
+  min-width: 145px;
+}
+.status {
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 19px;
+  margin: 14px 0;
+}
+.review {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+  gap: 25px;
+}
+.inspector {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 23px;
+  align-self: start;
+  overflow-wrap: anywhere;
+}
+.report-row {
+  display: block;
+  text-align: left;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 17px 13px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 400;
+}
+.report-row:hover,
+.report-row[aria-pressed="true"] {
+  background: #271d2e;
+}
+.row-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  font-size: 12px;
+}
+.report-row p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 9px 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.report-row small {
+  color: #8c7f99;
+  font-size: 10px;
+}
+dl {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 10px 15px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  margin: 20px 0;
+}
+dt {
+  color: var(--muted);
+}
+dd {
+  margin: 0;
+}
+.evidence {
+  font-size: 12px;
+  color: #d9ccdf;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #110f16;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 15px;
+  max-height: 360px;
+  overflow: auto;
+}
+.inspector h3 {
+  margin-top: 22px;
+}
+.decision-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.decision-buttons button {
+  font-size: 11px;
+  padding: 7px 10px;
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+  padding-top: 22px;
+}
+.pagination button {
+  font-size: 11px;
+  padding: 6px 11px;
+}
+.data-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  padding: 21px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.data-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 5px;
+}
+.data-row button {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.data-actions {
+  display: flex;
+  gap: 8px;
+}
+.release-builder {
+  display: grid;
+  gap: 18px;
+  max-width: 960px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.release-grid,
+.release-item {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.release-builder label {
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.release-builder select {
+  width: 100%;
+}
+.release-wide {
+  grid-column: 1 / -1;
+}
+.release-builder .section-heading {
+  margin: 5px 0 0;
+}
+.release-items {
+  display: grid;
+  gap: 12px;
+}
+.release-item {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.release-item legend {
+  padding: 0 7px;
+  color: var(--pink);
+  font-size: 11px;
+  font-weight: 600;
+}
+.release-item button {
+  align-self: end;
+}
+.plain {
+  max-width: 900px;
+  padding: 26px 0;
+  border-top: 1px solid var(--line);
+}
+.plain p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 12px;
+  max-width: 740px;
+}
+.plain li {
+  padding: 11px 0 6px 8px;
+  font-size: 13px;
+}
+.plain li p {
+  margin: 5px 0;
+}
+footer {
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  padding: 18px 44px;
+  color: #7e6e87;
+  font-size: 10px;
+}
+dialog {
+  background: #1d1722;
+  color: var(--text);
+  border: 1px solid #503951;
+  border-radius: 13px;
+  width: min(460px, calc(100% - 32px));
+  padding: 29px;
+  box-shadow: 0 20px 100px #0008;
+}
+dialog::backdrop {
+  background: #07050bbf;
+  backdrop-filter: blur(5px);
+}
+dialog h2 {
+  font-size: 25px;
+  letter-spacing: -0.6px;
+  margin: 17px 0 12px;
+}
+dialog p {
+  color: var(--muted);
+  font-size: 12px;
+}
+dialog small {
+  color: #92819e;
+  font-size: 10px;
+}
+.dialog-heading,
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dialog-actions {
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+.icon {
+  background: transparent;
+  color: var(--muted);
+  padding: 0 5px;
+  font-size: 24px;
+  line-height: 1;
+}
+.wide {
+  width: 100%;
+  margin: 12px 0;
+}
+.field {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.skip {
+  position: fixed;
+  top: -100px;
+  left: 20px;
+  background: var(--pink);
+  color: #22101c;
+  padding: 10px;
+  z-index: 5;
+}
+.skip:focus {
+  top: 10px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 1100px) {
+  .sidebar {
+    width: 203px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .main-shell {
+    margin-left: 203px;
+  }
+  header {
+    padding: 0 25px;
+  }
+  main {
+    padding: 32px 25px 50px;
+  }
+  .columns {
+    grid-template-columns: 1fr;
+    gap: 33px;
+  }
+  .metrics > div {
+    padding: 0 17px;
+  }
+  .metrics .text-value {
+    font-size: 17px;
+  }
+  .review {
+    grid-template-columns: 1fr;
+  }
+  .brand {
+    font-size: 27px;
+  }
+}
+@media (max-width: 700px) {
+  .sidebar {
+    position: static;
+    width: auto;
+    padding: 20px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    padding: 0 0 20px;
+    font-size: 27px;
+  }
+  .sidebar nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .sidebar nav a {
+    font-size: 13px;
+    padding: 7px 9px;
+  }
+  .sidebar nav a span {
+    font-size: 11px;
+  }
+  .nav-label,
+  .local {
+    display: none;
+  }
+  .sidebar nav + nav {
+    margin-top: 8px;
+  }
+  .main-shell {
+    margin: 0;
+  }
+  header {
+    height: 64px;
+    padding: 0 20px;
+  }
+  .header-actions {
+    gap: 9px;
+  }
+  main {
+    padding: 27px 20px 40px;
+  }
+  .heading {
+    align-items: flex-start;
+    margin-bottom: 28px;
+    gap: 12px;
+  }
+  h1 {
+    font-size: 30px;
+  }
+  .heading > button {
+    font-size: 11px;
+    padding: 7px 9px;
+  }
+  .metrics {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .metrics > div,
+  .metrics > div:first-child {
+    padding: 0;
+    border: 0;
+  }
+  .metrics strong {
+    min-height: auto;
+    font-size: 30px;
+  }
+  .metrics .text-value {
+    font-size: 20px;
+  }
+  .toolbar {
+    flex-wrap: wrap;
+  }
+  .toolbar .grow {
+    flex-basis: 100%;
+  }
+  .source {
+    gap: 10px;
+  }
+  .source .badge {
+    font-size: 9px;
+  }
+  .review {
+    display: block;
+  }
+  .inspector {
+    margin-top: 25px;
+  }
+  dl {
+    grid-template-columns: 110px 1fr;
+  }
+  .data-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 13px;
+  }
+  .release-grid,
+  .release-item {
+    grid-template-columns: 1fr;
+  }
+  .release-wide {
+    grid-column: auto;
+  }
+  footer {
+    padding: 17px 20px;
+    gap: 20px;
+  }
+  .empty {
+    padding: 25px 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+#sign-in,#sign-out,#login-dialog,.login-trigger{display:none!important}</style></head>
+<body><a class="skip" href="#workspace">Skip to workspace</a>
+<aside class="sidebar"><a class="brand" href="#overview"><b class="mark">m</b><span>musica<small>ADMIN WORKSPACE</small></span></a><p class="nav-label">WORKSPACE</p><nav aria-label="Workspace"><a href="#overview">◫ <span>Overview</span></a><a href="#reports">⚑ <span>Reports</span><small id="report-count">—</small></a><a href="#ads">▧ <span>Ad review</span></a><a href="#accounts">◎ <span>Accounts</span></a><a href="#activity">↺ <span>Activity log</span></a></nav><p class="nav-label lower">MANAGEMENT</p><nav aria-label="Management"><a href="#automation">✧ <span>Monitoring & email</span></a><a href="#features">☷ <span>Feature controls</span></a><a href="#mi">✦ <span>MI intelligence</span></a><a href="#connections">⤴ <span>Connections</span></a></nav><div class="local"><i></i><span>In this browser<small>Private admin workspace</small></span></div></aside>
+<div class="main-shell"><header><span>Musica <span class="slash">/</span> <span id="breadcrumb">Overview</span></span><div class="header-actions"><span id="connection" class="badge">Signed out</span><button id="sign-in" class="primary">Sign in</button><button id="sign-out" class="secondary" hidden>Sign out</button></div></header>
+<main id="workspace" tabindex="-1"><div id="notice" role="status" class="notice" hidden></div>
+<section id="overview" class="page"><div class="heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h1>Overview<span>.</span></h1><p class="muted">Review what needs your attention. Keep every decision in view.</p></div><button class="secondary refresh">↻ Refresh</button></div><div class="metrics"><div><span>Open trusted reports</span><strong id="open-count">—</strong><small id="queue-scope">Sign in to load the queue</small></div><div><span>Ad submissions</span><strong>—</strong><small>CloudKit connection required</small></div><div><span>Automatic email alerts</span><strong class="text-value">Not connected</strong><small>No monitoring worker is running</small></div></div><div class="columns"><section><div class="section-heading"><h2>Review inbox</h2><a href="#reports">Open reports ↗</a></div><div id="inbox" class="empty"><span class="empty-icon">⚑</span><h3>Your queue will appear here</h3><p>Sign in with your Musica admin account to load connected reports.</p><button class="primary login-trigger">Sign in to Musica</button></div></section><section><div class="section-heading"><h2>Connected coverage</h2><a href="#connections">Details ↗</a></div><div class="source"><span>Trusted / staff reports<small id="trusted-detail">Awaiting admin sign-in</small></span><span id="trusted-state" class="badge">Not checked</span></div><div class="source"><span>User safety reports<small>Existing CloudKit route</small></span><span class="badge warning">Not connected</span></div><div class="source"><span>Ads & promotions<small>Existing CloudKit route</small></span><span class="badge warning">Not connected</span></div><div class="source"><span>AI moderation worker<small>Server processing required</small></span><span class="badge">Not set up</span></div><p class="footnote">Coverage is shown explicitly. An unavailable source is never counted as an empty queue.</p></section></div></section>
+<section id="reports" class="page" hidden><div class="heading"><div><p class="eyebrow">MODERATION</p><h1>Reports<span>.</span></h1><p class="muted">Source: Supabase trusted reports. User safety reports are not connected yet.</p></div><button class="secondary refresh">↻ Refresh</button></div><form id="filter" class="toolbar"><label class="grow"><span class="sr-only">Search reports</span><input id="query" type="search" placeholder="Search descriptions, categories or features"></label><label><span class="sr-only">Status</span><select id="status"><option value="">All statuses</option><option>open</option><option>triaged</option><option>reviewed</option><option>dismissed</option><option>actioned</option></select></label><button class="secondary">Apply</button></form><p id="reports-status" class="status" aria-live="polite">Sign in to load reports.</p><div class="review"><div><div id="report-list"></div><div class="pagination"><button id="prev" class="secondary" disabled>Previous</button><span id="page-number">Page 1</span><button id="next" class="secondary" disabled>Next</button></div></div><aside id="detail" class="inspector"><div class="empty compact"><span class="empty-icon">↖</span><h3>Select a report</h3><p>Read the evidence and record a review decision.</p></div></aside></div></section>
+<section id="ads" class="page" hidden><div class="heading"><div><p class="eyebrow">MODERATION</p><h1>Ad review<span>.</span></h1><p class="muted">A dedicated place for music ads and group promotions.</p></div><span class="badge warning">Source not connected</span></div><div class="empty large"><span class="empty-icon">▧</span><h2>Connect the existing ad queue</h2><p>Musica currently saves ads and their images in CloudKit. This dashboard cannot read or approve those submissions yet.</p><p>Approval must update the same records that the app reads. Submission counts and approval controls remain unavailable until that connection exists.</p><a class="button secondary" href="#connections">View connection requirements ↗</a></div></section>
+<section id="accounts" class="page" hidden><div class="heading"><div><p class="eyebrow">MODERATION</p><h1>Accounts<span>.</span></h1><p class="muted">Find an account and review its access status.</p></div></div><form id="account-search" class="toolbar"><label class="grow"><span class="sr-only">Username, display name or permanent ID</span><input id="account-query" type="search" minlength="2" required placeholder="Username, display name or permanent ID" autocomplete="off"></label><button class="primary">Find account</button></form><p id="account-status" class="status" aria-live="polite">Admin sign-in is required.</p><div id="account-results"></div></section>
+<section id="activity" class="page" hidden><div class="heading"><div><p class="eyebrow">RECORDS</p><h1>Activity log<span>.</span></h1><p class="muted">Recent actions recorded by connected Supabase admin services.</p></div><button id="load-activity" class="secondary">↻ Load activity</button></div><p id="activity-status" class="status" aria-live="polite">Sign in to load the activity log.</p><div id="activity-list"></div><p class="footnote">Shows up to the latest 100 actions. CloudKit activity is not included.</p></section>
+<section id="automation" class="page" hidden><div class="heading"><div><p class="eyebrow">MANAGEMENT</p><h1>Monitoring & email<span>.</span></h1><p class="muted">Know what runs when this dashboard is closed.</p></div><span class="badge warning">Not set up</span></div><div class="plain"><h2>Unattended monitoring needs a backend worker</h2><p>This dashboard runs while you have it open. Automatic safety checks, daily summaries and urgent emails need a scheduled service running on the backend.</p><div class="source"><span>Threat-report alerts<small>Reported danger must trigger an alert without waiting for AI classification.</small></span><span class="badge">Not active</span></div><div class="source"><span>Daily email summary<small>Needs a verified sender, recipient and delivery worker.</small></span><span class="badge">Not active</span></div><div class="source"><span>AI classification<small>The current app uses keyword rules. No moderation model is connected here.</small></span><span class="badge">Not active</span></div><div class="source"><span>Delivery retries & failure alerts<small>Failed sends and unacknowledged urgent cases need tracking.</small></span><span class="badge">Not active</span></div></div><div class="plain"><h2>Current queue summary</h2><p>Download factual totals for the connected report queue. This does not send an email or use AI.</p><button id="summary" class="secondary" disabled>Download queue summary</button></div></section>
+<section id="features" class="page" hidden><div class="heading"><div><p class="eyebrow">MANAGEMENT</p><h1>Feature controls<span>.</span></h1><p class="muted">Global experimental access. Every change requires a reason and is recorded.</p></div><button id="load-features" class="secondary">↻ Load controls</button></div><p id="feature-status" class="status" aria-live="polite">Sign in to load current settings.</p><div id="feature-flags"></div></section>
+<section id="mi" class="page" hidden><div class="heading"><div><p class="eyebrow">MUSICA INTELLIGENCE</p><h1>MI intelligence<span>.</span></h1><p class="muted">Aggregate moderation trends and human-review actions. MI never issues permanent bans.</p></div><button id="load-mi" class="secondary">↻ Load MI status</button></div><p id="mi-status" class="status" aria-live="polite">Sign in to load MI status.</p><div id="mi-metrics" class="metrics"></div><div class="plain"><h2>Policy and evaluation</h2><p>MI learns through reviewed policy versions and labelled examples. Saving an example does not retrain the hosted model automatically.</p><form id="mi-policy-form" class="toolbar"><label><span class="sr-only">Policy version</span><input id="mi-policy-version" required pattern="[0-9]+\\.[0-9]+" placeholder="Policy version e.g. 1.0"></label><label class="grow"><span class="sr-only">Policy text</span><textarea id="mi-policy-text" required minlength="20" maxlength="20000" rows="3" placeholder="State Musica's moderation rules…"></textarea></label><button class="secondary">Create draft</button></form><div id="mi-policy" class="evidence">Load MI status to inspect the active policy and evaluation counts.</div></div><div class="plain"><h2>Protective holds</h2><p>Critical incidents create temporary holds for human review. Resolve an action only after reviewing the underlying evidence.</p><div id="mi-actions"></div></div></section>
+<section id="connections" class="page" hidden><div class="heading"><div><p class="eyebrow">MANAGEMENT</p><h1>Connections<span>.</span></h1><p class="muted">What this workspace can access, and what still needs connecting.</p></div></div><div class="plain"><h2>Web workspace</h2><p>Open this dashboard over HTTPS. The original local server only accepts connections from this Mac. Musica data requires internet access and an authorised admin session.</p><dl><dt>Sign-in return address</dt><dd id="return-address"></dd><dt>Public configuration</dt><dd id="config-status"></dd><dt>Admin authorisation</dt><dd id="access-status">Not checked</dd></dl><p>The exact return address must be allowed in Supabase Auth before Google sign-in can return here.</p></div><div class="plain"><h2>Remaining connections</h2><ol><li><strong>Trusted reports</strong><p>Apply the included admin review migration to enable report reads, status decisions, feature reads and the activity log.</p></li><li><strong>User safety reports and ads</strong><p>Connect or migrate the existing CloudKit records, including image access and decisions. Existing records are not copied by this dashboard.</p></li><li><strong>Always-on processing and email</strong><p>Connect a moderation worker and an email delivery service. This dashboard does not start an unattended service.</p></li></ol></div></section>
+</main><footer><span>musica / admin</span><span id="last-sync">No data loaded</span></footer></div>
+<dialog id="login-dialog"><div class="dialog-heading"><span class="eyebrow">PRIVATE ACCESS</span><button class="icon close" aria-label="Close sign-in">×</button></div><h2>Sign in to Musica</h2><p>Use your existing Musica Google account. Admin access is verified by the server.</p><button id="google-login" class="primary wide">Continue with Google ↗</button><p id="login-message" class="status" aria-live="polite"></p><small>No service-role key or admin password is stored in these files.</small></dialog>
+<dialog id="action-dialog"><form id="action-form"><div class="dialog-heading"><span class="eyebrow">RECORD A DECISION</span><button type="button" class="icon close" aria-label="Cancel decision">×</button></div><h2 id="action-title"></h2><p id="action-description"></p><label class="field">Reason<textarea id="reason" required minlength="3" maxlength="1000" rows="4" placeholder="Explain this decision for the audit log"></textarea></label><p id="action-message" class="status" aria-live="polite"></p><div class="dialog-actions"><button type="button" class="secondary close">Cancel</button><button id="action-submit" class="primary">Confirm decision</button></div></form></dialog>
+<script>
+/* Musica admin: all privileged access is checked again by database RPCs. */
+(() => {
+  'use strict';
+  const $ = selector => document.querySelector(selector);
+  const labels = {overview:'Overview',reports:'Reports',ads:'Ad review',accounts:'Accounts',activity:'Activity log',analytics:'Analytics',automation:'Monitoring & email',features:'Feature controls',whatsnew:"What's New",mi:'MI intelligence',connections:'Connections',safety:'Safety processing'};
+  let accessMessage = '', client = null, admin = false, generation = 0, rows = [], counts = null, page = 0, selected = null, action = null, busy = false, reportRequest = 0, countsRequest = 0, accountRequest = 0;
+  const size = 50;
+  const text = (selector, value) => { $(selector).textContent = value; };
+  const node = (tag, content, className) => { const n = document.createElement(tag); if(content != null) n.textContent = String(content); if(className) n.className = className; return n; };
+  const date = value => value ? new Date(value).toLocaleString('en-IE',{dateStyle:'medium',timeStyle:'short'}) : 'Not recorded';
+  function notice(message) { text('#notice',message); $('#notice').hidden = !message; }
+  function route(section = 'overview') {
+    const key = Object.hasOwn(labels,section) ? section : 'overview';
+    document.querySelectorAll('.page').forEach(n => n.hidden = n.id !== key);
+    document.querySelectorAll('nav a').forEach(n => { if(n.hash === '#'+key) n.setAttribute('aria-current','page'); else n.removeAttribute('aria-current'); });
+    text('#breadcrumb',labels[key]); document.title = `Musica · ${labels[key]}`;
+  }
+  const safetyLink=node('a'); safetyLink.href='#safety'; safetyLink.append(node('span','Safety processing'));
+  document.querySelector('nav[aria-label="Workspace"]').append(safetyLink);
+  const safetyPage=node('section',null,'page'); safetyPage.id='safety'; safetyPage.hidden=true;
+  const safetyHeading=node('div',null,'heading'); const safetyTitle=node('div');
+  safetyTitle.append(node('p','BACKEND PROCESSING','eyebrow'),node('h1','Safety processing'),node('p','Submitted content and advisory model results. Decisions are recorded server-side and audited.','muted'));
+  const safetyLoad=node('button','Load processing queue','secondary'); safetyHeading.append(safetyTitle,safetyLoad);
+  const safetyStatus=node('p','Sign in to inspect the backend queue.','status');
+  const safetyList=node('div'); safetyPage.append(safetyHeading,safetyStatus,safetyList); $('#workspace').append(safetyPage);
+  const analyticsLink=node('a'); analyticsLink.href='#analytics'; analyticsLink.append(node('span','Analytics'));
+  document.querySelector('nav[aria-label="Workspace"]').append(analyticsLink);
+  const analyticsPage=node('section',null,'page'); analyticsPage.id='analytics'; analyticsPage.hidden=true;
+  const analyticsHeading=node('div',null,'heading'); const analyticsTitle=node('div');
+  analyticsTitle.append(node('p','CONSENTED AGGREGATES','eyebrow'),node('h1','Analytics'),node('p','Only aggregate metrics from eligible, consenting accounts. Small cohorts are suppressed.','muted'));
+  const analyticsLoad=node('button','Load analytics','secondary'); analyticsHeading.append(analyticsTitle,analyticsLoad);
+  const analyticsStatus=node('p','Sign in to load aggregate analytics.','status');
+  const analyticsMetrics=node('div',null,'metrics'); const analyticsSections=node('div',null,'plain');
+  analyticsSections.append(node('h2','Feature usage'),node('p','Views and active time by broad app section. No individual listening histories or account-level timelines are shown.'));
+  const analyticsSectionRows=node('div'); analyticsSections.append(analyticsSectionRows);
+  const analyticsProviderRows=node('div',null,'plain');
+  analyticsProviderRows.append(node('h2','Aggregate qualified listening'),node('p','Provider totals are included only where the user separately opted into music statistics. Cohorts below three listeners are suppressed.'));
+  const analyticsProviderList=node('div'); analyticsProviderRows.append(analyticsProviderList);
+  const analyticsTasteRows=node('div',null,'plain');
+  analyticsTasteRows.append(node('h2','Popular genres'),node('p','Combined, opted-in listening trends. No individual taste profiles or listening histories are available here. Groups smaller than three listeners are suppressed.'));
+  const analyticsTasteList=node('div'); analyticsTasteRows.append(analyticsTasteList);
+  const analyticsSocialRows=node('div',null,'plain');
+  analyticsSocialRows.append(node('h2','Social adoption'),node('p','Aggregate active friendships and group memberships among product-analytics participants. Message content and individual networks are not included.'));
+  const analyticsSocialList=node('div'); analyticsSocialRows.append(analyticsSocialList);
+  const analyticsDailyRows=node('div',null,'plain');
+  analyticsDailyRows.append(node('h2','Daily activity · 14 days'));
+  const analyticsDailyList=node('div'); analyticsDailyRows.append(analyticsDailyList);
+  const analyticsRetentionRows=node('div',null,'plain');
+  analyticsRetentionRows.append(node('h2','Weekly activity and retention'));
+  const analyticsRetentionList=node('div'); analyticsRetentionRows.append(analyticsRetentionList);
+  analyticsPage.append(analyticsHeading,analyticsStatus,analyticsMetrics,analyticsSections,analyticsProviderRows,analyticsTasteRows,analyticsSocialRows,analyticsDailyRows,analyticsRetentionRows); $('#workspace').append(analyticsPage);
+  const whatsNewDestinations=[['dashboard','Home'],['connections','Connect'],['groups','Friends & Groups'],['sound_map','Sound Map'],['settings','Settings']];
+  const whatsNewLink=node('a'); whatsNewLink.href='#whatsnew'; whatsNewLink.append(node('span',"What's New"));
+  document.querySelector('nav[aria-label="Management"]').append(whatsNewLink);
+  const whatsNewPage=node('section',null,'page'); whatsNewPage.id='whatsnew'; whatsNewPage.hidden=true;
+  const whatsNewHeading=node('div',null,'heading'), whatsNewTitle=node('div');
+  whatsNewTitle.append(node('p','APP RELEASES','eyebrow'),node('h1',"What's New"),node('p','Publish the update card shown inside the matching version of Musica.','muted'));
+  const whatsNewReload=node('button','↻ Load releases','secondary'); whatsNewHeading.append(whatsNewTitle,whatsNewReload);
+  const whatsNewStatus=node('p','Sign in to manage update cards.','status'); whatsNewStatus.setAttribute('aria-live','polite');
+  const whatsNewForm=node('form',null,'release-builder'); whatsNewForm.id='whats-new-form';
+  const releaseField=(labelText,id,{value='',placeholder='',maxLength=0,pattern='',kind='input'}={})=>{
+    const label=node('label'), caption=node('span',labelText), control=document.createElement(kind);
+    if(id)control.id=id; control.required=true; control.value=value; if(placeholder)control.placeholder=placeholder;
+    if(maxLength)control.maxLength=maxLength; if(pattern)control.pattern=pattern; label.append(caption,control); return label;
+  };
+  const releaseGrid=node('div',null,'release-grid');
+  releaseGrid.append(
+    releaseField('App version','whats-new-version',{placeholder:'3.4.0',pattern:'[0-9]+\\.[0-9]+\\.[0-9]+'}),
+    releaseField('Heading','whats-new-eyebrow',{value:'Musica',maxLength:40}),
+    releaseField('Title','whats-new-title',{value:"What's New",maxLength:60}),
+    releaseField('Button label','whats-new-button',{value:'Explore Now',maxLength:40})
+  );
+  const primaryLabel=node('label'), primaryDestination=document.createElement('select'); primaryDestination.id='whats-new-primary';
+  whatsNewDestinations.forEach(([value,label])=>{const option=node('option',label);option.value=value;primaryDestination.append(option);}); primaryLabel.append(node('span','Main button opens'),primaryDestination); releaseGrid.append(primaryLabel);
+  const summaryField=releaseField('Summary','whats-new-summary',{placeholder:'A fresh update with new features and improvements.',maxLength:240,kind:'textarea'}); summaryField.className='release-wide'; summaryField.querySelector('textarea').rows=3;
+  const itemHeading=node('div',null,'section-heading'), addItem=node('button','Add row','secondary'); addItem.type='button'; itemHeading.append(node('h2','Feature rows'),addItem);
+  const whatsNewItems=node('div',null,'release-items'), formActions=node('div',null,'decision-buttons');
+  const publish=node('button','Publish update','primary'); publish.type='submit'; const unpublish=node('button','Unpublish version','danger'); unpublish.type='button'; formActions.append(publish,unpublish);
+  whatsNewForm.append(releaseGrid,summaryField,itemHeading,whatsNewItems,formActions);
+  const whatsNewList=node('div'); whatsNewPage.append(whatsNewHeading,whatsNewStatus,whatsNewForm,node('div','Publishing the same app version again creates a new revision, so the card can be shown again after a correction.','footnote'),whatsNewList); $('#workspace').append(whatsNewPage);
+
+  function whatsNewDestinationSelect(value='dashboard'){
+    const select=document.createElement('select');select.className='release-destination';
+    whatsNewDestinations.forEach(([key,label])=>{const option=node('option',label);option.value=key;option.selected=key===value;select.append(option);});return select;
+  }
+  function addWhatsNewRow(item={}){
+    if(whatsNewItems.children.length>=6){whatsNewStatus.textContent='A release can contain up to six rows.';return;}
+    const row=node('fieldset',null,'release-item'), legend=node('legend',`Feature ${whatsNewItems.children.length+1}`);
+    const title=releaseField('Title','',{value:item.title||'',maxLength:60}), symbol=releaseField('SF Symbol','',{value:item.symbol_name||'sparkles',maxLength:80});
+    title.querySelector('input').className='release-title';symbol.querySelector('input').className='release-symbol';
+    const body=releaseField('Description','',{value:item.body||'',maxLength:180});body.className='release-wide';body.querySelector('input').className='release-body';
+    const badge=releaseField('Badge','',{value:item.badge||'',maxLength:20});badge.querySelector('input').required=false;badge.querySelector('input').className='release-badge';
+    const destination=node('label');destination.append(node('span','Opens'),whatsNewDestinationSelect(item.destination));
+    const remove=node('button','Remove row','danger');remove.type='button';remove.onclick=()=>row.remove();
+    row.append(legend,title,symbol,body,badge,destination,remove);whatsNewItems.append(row);
+  }
+  function currentWhatsNewItems(){return [...whatsNewItems.children].map((row,index)=>({id:`feature-${index+1}`,title:row.querySelector('.release-title').value.trim(),body:row.querySelector('.release-body').value.trim(),symbol_name:row.querySelector('.release-symbol').value.trim(),badge:row.querySelector('.release-badge').value.trim()||null,destination:row.querySelector('.release-destination').value}));}
+  function editWhatsNew(release){
+    $('#whats-new-version').value=release.target_version||'';$('#whats-new-eyebrow').value=release.eyebrow||'Musica';$('#whats-new-title').value=release.title||"What's New";$('#whats-new-button').value=release.primary_button_title||'Explore Now';$('#whats-new-primary').value=release.primary_destination||'dashboard';$('#whats-new-summary').value=release.summary||'';
+    whatsNewItems.replaceChildren();(release.items||[]).forEach(addWhatsNewRow);route('whatsnew');
+  }
+  async function loadWhatsNew(){
+    if(!requireAdmin())return;const g=generation;whatsNewStatus.textContent='Loading releases…';whatsNewList.replaceChildren();
+    const {data,error}=await client.rpc('musica_admin_list_whats_new');if(g!==generation||!admin)return;
+    if(error){whatsNewStatus.textContent=failMessage(error);return;}whatsNewStatus.textContent=data.length?`${data.length} release card${data.length===1?'':'s'}`:'No update cards have been published yet.';
+    data.forEach(release=>{const row=node('article',null,'data-row'),info=node('div');info.append(node('strong',`${release.target_version} · revision ${release.revision}`),node('small',`${release.is_published?'Published':'Unpublished'} · ${release.title}`));const edit=node('button','Edit','secondary');edit.type='button';edit.onclick=()=>editWhatsNew(release);row.append(info,edit);whatsNewList.append(row);});
+  }
+  addItem.onclick=()=>addWhatsNewRow();addWhatsNewRow({title:'New feature',body:'Tell people what changed.',symbol_name:'sparkles',badge:'New',destination:'dashboard'});whatsNewReload.onclick=loadWhatsNew;
+  whatsNewForm.onsubmit=async event=>{
+    event.preventDefault();if(!requireAdmin())return;const items=currentWhatsNewItems();if(!items.length){whatsNewStatus.textContent='Add at least one feature row.';return;}
+    publish.disabled=true;whatsNewStatus.textContent='Publishing…';const g=generation;
+    const {error}=await client.rpc('musica_admin_publish_whats_new',{p_target_version:$('#whats-new-version').value.trim(),p_eyebrow:$('#whats-new-eyebrow').value.trim(),p_title:$('#whats-new-title').value.trim(),p_summary:$('#whats-new-summary').value.trim(),p_primary_button_title:$('#whats-new-button').value.trim(),p_primary_destination:$('#whats-new-primary').value,p_items:items});
+    publish.disabled=false;if(g!==generation||!admin)return;if(error){whatsNewStatus.textContent=failMessage(error);return;}whatsNewStatus.textContent='Update card published.';await loadWhatsNew();
+  };
+  unpublish.onclick=async()=>{
+    if(!requireAdmin())return;const version=$('#whats-new-version').value.trim();if(!version){whatsNewStatus.textContent='Enter the app version to unpublish.';return;}
+    unpublish.disabled=true;const g=generation,{data,error}=await client.rpc('musica_admin_unpublish_whats_new',{p_target_version:version});unpublish.disabled=false;if(g!==generation||!admin)return;
+    whatsNewStatus.textContent=error?failMessage(error):(data?`${version} was unpublished.`:`${version} was not found.`);if(!error)await loadWhatsNew();
+  };
+  analyticsLoad.onclick=async()=>{
+    if(!requireAdmin())return; const g=generation; analyticsStatus.textContent='Loading aggregate metrics…';
+    analyticsMetrics.replaceChildren(); analyticsSectionRows.replaceChildren(); analyticsProviderList.replaceChildren(); analyticsTasteList.replaceChildren(); analyticsSocialList.replaceChildren(); analyticsDailyList.replaceChildren(); analyticsRetentionList.replaceChildren();
+    const [product,music]=await Promise.all([
+      client.rpc('musica_admin_product_analytics_summary'),
+      client.rpc('musica_admin_personalisation_insights')
+    ]);
+    if(g!==generation || !admin)return;
+    if(product.error){analyticsStatus.textContent=failMessage(product.error);return;}
+    const d=product.data||{}, m=music.data||{}; analyticsStatus.textContent=music.error ? 'Product analytics loaded. Listening and social insights are not connected.' : `Last 30 days · generated ${date(m.generated_at)}`;
+    const values=[['Active users',d.active_users_suppressed?'Suppressed':(d.active_users??'—')],['Consenting users',d.consenting_users??'Suppressed'],['Sessions',d.sessions??'Suppressed'],['Average session',Number.isFinite(Number(d.average_session_seconds))?`${Math.round(Number(d.average_session_seconds)/60)} min`:'Suppressed']];
+    values.forEach(([label,value])=>{const card=node('div');card.append(node('span',label),node('strong',value));analyticsMetrics.append(card);});
+    (d.sections||[]).forEach(item=>{const row=node('article',null,'data-row'),info=node('div');info.append(node('strong',String(item.section||'').replaceAll('_',' ')),node('small',`${item.views||0} views · ${Math.round((item.active_seconds||0)/60)} active minutes · ${item.people||0} people`));row.append(info);analyticsSectionRows.append(row);});
+    (d.providers||[]).forEach(item=>{const row=node('article',null,'data-row'),info=node('div');info.append(node('strong',String(item.provider||'').replaceAll('_',' ')),node('small',`${item.qualified_listens||0} qualified listens · ${item.people||0} people`));row.append(info);analyticsProviderList.append(row);});
+    (m.genre_trends||[]).forEach(item=>{const row=node('article',null,'data-row'),info=node('div');info.append(node('strong',item.genre||'Genre'),node('small',`${item.qualified_listens||0} qualified listens · ${item.listeners||0} listeners`));row.append(info);analyticsTasteList.append(row);});
+    const social=m.social||{suppressed:true};
+    if(social.suppressed){analyticsSocialList.append(node('p','Suppressed until at least three eligible participants are represented.','status'));}
+    else {
+      const friendshipRow=node('article',null,'data-row'), friendshipInfo=node('div'); friendshipInfo.append(node('strong',`${social.active_friendships||0} active friendships`),node('small',`${social.participants||0} eligible participants`)); friendshipRow.append(friendshipInfo); analyticsSocialList.append(friendshipRow);
+      const membershipRow=node('article',null,'data-row'), membershipInfo=node('div'); membershipInfo.append(node('strong',`${social.active_group_memberships||0} active group memberships`)); membershipRow.append(membershipInfo); analyticsSocialList.append(membershipRow);
+    }
+    (m.daily_active||[]).forEach(item=>{const row=node('article',null,'data-row'),info=node('div');info.append(node('strong',date(item.day)),node('small',item.people==null?'Suppressed':`${item.people} active users`));row.append(info);analyticsDailyList.append(row);});
+    (m.weekly_active||[]).forEach(item=>{const row=node('article',null,'data-row'),info=node('div');info.append(node('strong',date(item.week_start)),node('small',item.people==null?'Suppressed':`${item.people} active users`));row.append(info);analyticsRetentionList.append(row);});
+    analyticsRetentionList.append(node('p',m.weekly_retention==null?'Weekly retention suppressed until cohort thresholds are met.':`${m.weekly_retention}% returned from the prior week.`,'status'));
+    if(!(d.sections||[]).length)analyticsSectionRows.append(node('p','No reportable feature-use cohorts yet.','status'));
+    if(!(d.providers||[]).length)analyticsProviderList.append(node('p','No reportable opted-in listening cohorts yet.','status'));
+    if(!(m.genre_trends||[]).length)analyticsTasteList.append(node('p','No reportable opted-in genre cohorts yet.','status'));
+    if(!(m.daily_active||[]).length)analyticsDailyList.append(node('p','No reportable opted-in daily activity yet.','status'));
+    if(!(m.weekly_active||[]).length)analyticsRetentionList.prepend(node('p','No reportable opted-in weekly activity yet.','status'));
+  };
+  safetyLoad.onclick=async()=>{
+    if(!requireAdmin())return; const g=generation; safetyList.replaceChildren(); safetyStatus.textContent='Loading processing queue…';
+    const [status,items,photoReviews]=await Promise.all([
+      client.rpc('musica_admin_safety_queue_status'),
+      client.rpc('musica_admin_list_safety_submissions',{p_limit:50}),
+      client.rpc('musica_admin_list_mi_photo_reviews')
+    ]);
+    if(g!==generation || !admin)return;
+    if(status.error || items.error){safetyStatus.textContent=failMessage(status.error||items.error);return;}
+    const s=status.data; safetyStatus.textContent=`Queued: ${s.queued} · Processing: ${s.processing} · Needs review: ${s.review_required} · Failed: ${s.failed} · Urgent alerts awaiting delivery: ${s.urgent_awaiting_delivery}. Model service uptime and email delivery are not verified.`;
+    if(photoReviews.error){
+      safetyStatus.textContent += ` Photo review records could not be loaded: ${failMessage(photoReviews.error)}`;
+    }
+    (items.data||[]).forEach(item=>{
+      const entry=node('details',null,'plain'); entry.append(node('summary',`${item.kind.replaceAll('_',' ')} · ${item.state} · ${date(item.created_at)}`));
+      entry.append(node('p',`Submission ${item.id} · Attempts: ${item.attempt_count} · Model: ${item.model_version||'No model result'}${item.content_fingerprint?' · Fingerprint: '+item.content_fingerprint:''}`,'footnote'));
+      entry.append(node('div',JSON.stringify(safeSafetyContent(item.content),null,2),'evidence'));
+      if(item.model_result)entry.append(node('h3','Advisory model result'),node('div',JSON.stringify(item.model_result,null,2),'evidence'));
+      if(item.failure_code)entry.append(node('p',`Processing issue: ${item.failure_code}`,'status'));
+      if(item.state==='review_required'){
+        const actions=node('div',null,'decision-buttons');
+        [['approve','Approve content','secondary'],['reject','Reject content','danger'],['escalate','Escalate for human review','secondary']].forEach(([decision,label,style])=>{
+          const button=node('button',label,style); button.disabled=true; button.title='Safety-submission decisions are not connected'; button.onclick=()=>confirmAction(label,'This records the safety decision and keeps the evidence in the audit trail.',async reason=>{
+            const result=await client.rpc('musica_admin_resolve_safety_submission',{p_submission_id:item.id,p_decision:decision,p_reason:reason}); if(result.error)throw result.error; await safetyLoad.onclick();
+          }); actions.append(button);
+        }); entry.append(actions);
+      }
+      safetyList.append(entry);
+    });
+    for(const review of (photoReviews.data||[])){
+      if(g!==generation || !admin) return;
+      const entry=node('details',null,'plain');
+      entry.append(node('summary',`Profile photo · ${review.decision} · ${date(review.created_at)}`));
+      entry.append(node('p',`Review ${review.request_id} · Decision: ${review.decision} · Created: ${date(review.created_at)}`,'footnote'));
+      if(review.decision==='pending'){
+        const image=await client.rpc('musica_admin_get_mi_review_photo',{p_request_id:review.request_id});
+        if(image.error){
+          entry.append(node('p',`The protected image could not be loaded: ${failMessage(image.error)}`,'status'));
+        }else if(image.data){
+          const preview=new Image();
+          preview.alt='Flagged profile photo under moderation review';
+          preview.src=`data:image/jpeg;base64,${image.data}`;
+          preview.style.cssText='display:block;max-width:100%;max-height:420px;border-radius:8px;border:1px solid var(--line);margin:12px 0;object-fit:contain;background:#110f16';
+          entry.append(preview);
+        }
+        const actions=node('div',null,'decision-buttons');
+        [['approved','Approve photo','secondary'],['declined','Reject photo','danger']].forEach(([decision,label,style])=>{
+          const button=node('button',label,style);
+          button.onclick=()=>confirmAction(label,'This records the photo decision and removes protected evidence according to the server retention policy.',async reason=>{
+            const result=await client.rpc('musica_admin_decide_mi_photo',{p_request_id:review.request_id,p_decision:decision,p_reason:reason});
+            if(result.error) throw result.error;
+            await safetyLoad.onclick();
+          });
+          actions.append(button);
+        });
+        entry.append(actions);
+      }
+      if(review.reason) entry.append(node('p',`Moderator note: ${review.reason}`,'status'));
+      safetyList.append(entry);
+    }
+  };
+  function safeSafetyContent(content){
+    const hidden=new Set(['image_data','base64','bytes','raw_image','raw_audio','private_object_path','token','access_token','authorization']);
+    const keep=(value,depth=0)=>{
+      if(depth>3 || value===null || typeof value!=='object') return value;
+      if(Array.isArray(value)) return value.slice(0,20).map(item=>keep(item,depth+1));
+      return Object.fromEntries(Object.entries(value).filter(([key])=>!hidden.has(key.toLowerCase())).map(([key,value])=>[key,keep(value,depth+1)]));
+    };
+    return keep(content||{});
+  }
+  document.addEventListener('click',event=>{
+    const anchor=event.target.closest('a[href^="#"]');
+    if(!anchor) return;
+    event.preventDefault();
+    route(anchor.getAttribute('href').slice(1));
+  });
+  route();
+  text('#return-address','Managed by the existing /hotstuff sign-in');
+  function login() { $('#login-dialog').showModal(); }
+  $('#sign-in').onclick = login;
+  document.querySelectorAll('.login-trigger').forEach(n => n.onclick = login);
+  document.querySelectorAll('.close').forEach(n => n.onclick = () => n.closest('dialog').close());
+  $('#action-dialog').addEventListener('close', () => { if(!busy) action = null; });
+  function failMessage(error) {
+    if(error?.code === 'PGRST202' || error?.code === '42883') return 'This backend endpoint is not available. This part of the original workspace is not connected yet.';
+    if(error?.code === '42501' || error?.status === 403) return error.message || 'The server did not authorise this request.';
+    return 'Could not reach the admin service. Check the connection and try again.';
+  }
+  function requireAdmin() { if(admin && client) return true; notice(accessMessage || 'Checking your existing /hotstuff sign-in.'); return false; }
+  function resetData() {
+    rows = []; counts = null; page = 0; selected = null; reportRequest++; countsRequest++; accountRequest++;
+    $('#connection').className='badge';
+    text('#open-count','—'); text('#report-count','—'); text('#queue-scope','Sign in to load the queue');
+    text('#trusted-state','Not checked'); $('#trusted-state').className='badge'; text('#trusted-detail','Awaiting admin sign-in');
+    text('#last-sync','No data loaded'); $('#summary').disabled = true;
+    ['#report-list','#account-results','#feature-flags','#activity-list'].forEach(s => $(s).replaceChildren()); whatsNewList.replaceChildren();
+    text('#reports-status','Sign in to load reports.'); text('#account-status','Admin sign-in is required.');
+    text('#activity-status','Sign in to load the activity log.'); text('#feature-status','Sign in to load current settings.'); whatsNewStatus.textContent='Sign in to manage update cards.';
+    text('#detail','Select a report to inspect the evidence.'); text('#inbox','Sign in to load the connected review queue.');
+    text('#page-number','Page 1'); $('#prev').disabled = true; $('#next').disabled = true;
+    $('#action-dialog').close(); action = null;
+    safetyList.replaceChildren(); safetyStatus.textContent='Sign in to inspect the backend queue.';
+  }
+  function markCountsUnavailable(message) {
+    counts = null; text('#open-count','—'); text('#report-count','—'); text('#queue-scope','Queue totals unavailable');
+    text('#trusted-state','Unavailable'); $('#trusted-state').className='badge warning'; text('#trusted-detail',message);
+    text('#inbox','The connected queue is unavailable. No totals can be shown.'); $('#summary').disabled=true;
+  }
+  async function loadCounts() {
+    if(!requireAdmin()) return;
+    const g = generation, request = ++countsRequest;
+    const {data,error} = await client.rpc('musica_admin_report_counts');
+    if(g !== generation || !admin || request !== countsRequest) return;
+    if(error) { markCountsUnavailable(failMessage(error)); return; }
+    counts = data;
+    const open = Number(data.open || 0) + Number(data.triaged || 0);
+    text('#open-count',open); text('#report-count',open); text('#queue-scope','Open + triaged · Supabase trusted reports only');
+    text('#trusted-state','Connected'); $('#trusted-state').className='badge ok'; text('#trusted-detail',`Checked ${date(new Date())}`);
+    text('#last-sync',`Queue totals checked ${date(new Date())}`); $('#summary').disabled=false;
+    const box=$('#inbox'); box.replaceChildren();
+    box.append(node('span','⚑','empty-icon'),node('h3',open ? `${open} trusted report${open===1?'':'s'} awaiting review` : 'No open trusted reports'),node('p','This total excludes user safety reports and ads stored in CloudKit.'));
+    const link=node('a','Review connected reports ↗','button secondary'); link.href='#reports'; box.append(link);
+  }
+  async function loadReports() {
+    if(!requireAdmin()) return;
+    const g=generation, request=++reportRequest;
+    text('#reports-status','Loading reports…'); $('#prev').disabled=true; $('#next').disabled=true;
+    selected=null; rows=[]; $('#report-list').replaceChildren(); text('#detail','Select a report to inspect the evidence.');
+    const {data,error}=await client.rpc('musica_admin_list_trusted_reports',{p_status:$('#status').value || null,p_search:$('#query').value.trim(),p_limit:size+1,p_offset:page*size});
+    if(g!==generation || !admin || request!==reportRequest) return;
+    if(error) { text('#reports-status',failMessage(error)); return; }
+    rows=data.slice(0,size); $('#next').disabled=data.length<=size; $('#prev').disabled=page===0; text('#page-number',`Page ${page+1}`);
+    text('#reports-status',rows.length ? `${rows.length} reports on this page · order reflects staff priority, not assessed danger` : 'No matching trusted reports. User safety reports are not included.');
+    renderReports();
+  }
+  function renderReports() {
+    const list=$('#report-list'); list.replaceChildren();
+    rows.forEach(report => {
+      const row=node('button',null,'report-row'); row.type='button'; row.setAttribute('aria-pressed',String(selected===report.id));
+      const heading=node('div',null,'row-heading'); heading.append(node('strong',report.category || 'Report'),node('span',report.status,'badge'));
+      row.append(heading,node('p',report.description),node('small',`${report.affected_feature || 'General'} · ${date(report.created_at)}`));
+      row.onclick=()=>{ selected=report.id; renderReports(); renderDetail(report); }; list.append(row);
+    });
+  }
+  function renderDetail(report) {
+    const panel=$('#detail'); panel.replaceChildren(node('p','TRUSTED REPORT','eyebrow'),node('h2',report.category || 'Report'));
+    const dl=node('dl');
+    [['Status',report.status],['Reporter role',report.reporter_role],['Reporter ID',report.reporter_user_id],['Feature',report.affected_feature || 'General'],['Submitted',date(report.created_at)],['Report ID',report.id],['App / platform',`${report.app_version || 'Unknown'} · ${report.platform || 'Unknown'}`]].forEach(([k,v])=>dl.append(node('dt',k),node('dd',v)));
+    panel.append(dl,node('h3','Submitted content'),node('div',report.description,'evidence'));
+    const refs=report.evidence_references || [];
+    if(refs.length) panel.append(node('h3','Evidence references'),node('div',JSON.stringify(refs,null,2),'evidence'));
+    if(report.diagnostics && Object.keys(report.diagnostics).length) panel.append(node('h3','Diagnostics'),node('div',JSON.stringify(report.diagnostics,null,2),'evidence'));
+    panel.append(node('h3','Record a decision'));
+    const buttons=node('div',null,'decision-buttons');
+    if(report.category==='ban_appeal'){
+      [['approve','Approve appeal and restore access'],['reject','Reject appeal']].forEach(([decision,label])=>{
+        const b=node('button',label,decision==='approve'?'secondary':'danger'); b.onclick=()=>confirmAction(label,'This updates the account enforcement state and records the appeal decision.',async reason=>{
+          const result=await client.rpc('musica_admin_resolve_moderation_appeal',{p_report_id:report.id,p_decision:decision,p_reason:reason}); if(result.error)throw result.error; await refresh();
+        }); buttons.append(b);
+      });
+    }
+    ['triaged','reviewed','dismissed','actioned','open'].filter(status=>status!==report.status).forEach(status=>{
+      const b=node('button',status==='open'?'Reopen':`Mark ${status}`,'secondary'); b.onclick=()=>confirmAction(`Mark report ${status}`, 'This records the report status only. It does not remove content or ban an account.',async reason=>{
+        const {error}=await client.rpc('musica_admin_review_trusted_report',{p_report_id:report.id,p_status:status,p_reason:reason,p_expected_updated_at:report.updated_at}); if(error) throw error;
+        await refresh();
+      }); buttons.append(b);
+    }); panel.append(buttons,node('p','Submitted content is shown as text. Links are not fetched or opened automatically.','footnote'));
+  }
+  async function refresh() {
+    if(!requireAdmin()) return;
+    await Promise.allSettled([loadCounts(),loadReports()]);
+  }
+  document.querySelectorAll('.refresh').forEach(n=>n.onclick=refresh);
+  $('#filter').onsubmit=e=>{e.preventDefault();page=0;loadReports();};
+  $('#prev').onclick=()=>{if(page>0) page--;loadReports();}; $('#next').onclick=()=>{page++;loadReports();};
+  function confirmAction(title,description,run) {
+    if(!requireAdmin() || busy) return; action={run,generation}; text('#action-title',title);text('#action-description',description);text('#action-message','');$('#reason').value='';$('#action-dialog').showModal();$('#reason').focus();
+  }
+  $('#action-form').onsubmit=async e=>{
+    e.preventDefault(); const pending=action, reason=$('#reason').value.trim();
+    if(!pending || busy || !requireAdmin() || pending.generation!==generation) return;
+    if(reason.length<3){text('#action-message','Add a reason with at least three characters.');return;}
+    busy=true;$('#action-submit').disabled=true;$('#action-dialog').querySelectorAll('.close').forEach(b=>b.disabled=true);
+    try { await pending.run(reason); if(pending.generation===generation && admin){$('#action-dialog').close();notice('The server saved your decision.');} }
+    catch(error){if(pending.generation===generation)text('#action-message',error?.code==='40001'?'This report changed since you opened it. Cancel, refresh and review the latest version.':failMessage(error));}
+    finally{busy=false;$('#action-submit').disabled=false;$('#action-dialog').querySelectorAll('.close').forEach(b=>b.disabled=false);}
+  };
+  $('#action-dialog').addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+  $('#account-search').onsubmit=async e=>{
+    e.preventDefault();if(!requireAdmin())return;const g=generation,request=++accountRequest,q=$('#account-query').value.trim();if(q.length<2)return;
+    text('#account-status','Searching…');$('#account-results').replaceChildren();
+    const {data,error}=await client.rpc('musica_admin_find_accounts',{p_query:q,p_limit:20});if(g!==generation || !admin || request!==accountRequest)return;
+    if(error){text('#account-status',failMessage(error));return;}text('#account-status',data.length?`${data.length} accounts found`:'No accounts found.');
+    data.forEach(account=>{
+      const row=node('article',null,'data-row'),info=node('div');info.append(node('strong',account.username?'@'+account.username:account.display_name || 'Musica account'),node('small',`${account.account_status} · ${account.role} · ${account.musica_user_id}`));
+      const restricted=['suspended','banned'].includes(account.account_status);
+      const actions=node('div',null,'data-actions');
+      const restore=node('button','Restore access','secondary'); restore.hidden=!restricted;
+      restore.onclick=()=>confirmAction('Restore account access',`${account.username || account.musica_user_id}: restore access after reviewing the enforcement.`,async reason=>{
+        const {error}=await client.rpc('musica_admin_set_account_enforcement',{p_target_user_id:account.musica_user_id,p_action:'restore',p_reason:reason,p_duration_days:null,p_guideline:'',p_decision_source:'human_reviewed'});if(error)throw error;
+        if(g!==generation || !admin)return;
+        $('#account-results').replaceChildren();text('#account-status','Account decision saved. Search again to load its current status.');
+      });
+      const suspend=node('button','Suspend 7 days','secondary'); suspend.hidden=true;
+      suspend.onclick=()=>confirmAction('Suspend account for 7 days',`${account.username || account.musica_user_id}: temporary access restriction with automatic expiry.`,async reason=>{
+        const {error}=await client.rpc('musica_admin_set_account_enforcement',{p_target_user_id:account.musica_user_id,p_action:'suspend',p_reason:reason,p_duration_days:7,p_guideline:'',p_decision_source:'human_reviewed'});if(error)throw error;$('#account-results').replaceChildren();text('#account-status','Temporary suspension saved.');
+      });
+      const ban=node('button','Permanent ban','danger'); ban.hidden=restricted;
+      ban.onclick=()=>confirmAction('Permanently ban account',`${account.username || account.musica_user_id}: permanent access restriction.`,async reason=>{
+        const {error}=await client.rpc('musica_admin_set_account_enforcement',{p_target_user_id:account.musica_user_id,p_action:'ban',p_reason:reason,p_duration_days:null,p_guideline:'',p_decision_source:'human_reviewed'});if(error)throw error;$('#account-results').replaceChildren();text('#account-status','Permanent ban saved.');
+      });
+      actions.append(restore,ban);row.append(info,actions);$('#account-results').append(row);
+    });
+  };
+  async function loadFeatures(){
+    if(!requireAdmin())return;const g=generation;text('#feature-status','Loading current controls…');$('#feature-flags').replaceChildren();
+    const {data,error}=await client.rpc('musica_admin_list_feature_flags');if(g!==generation || !admin)return;
+    if(error){text('#feature-status',failMessage(error));return;}text('#feature-status',data.length?'Current server settings':'No feature controls returned.');
+    data.forEach(flag=>{const row=node('article',null,'data-row'),info=node('div'),actions=node('div',null,'data-actions');info.append(node('strong',flag.feature_key.replaceAll('_',' ')),node('small',`${flag.is_enabled?'Enabled':'Disabled'}${flag.disabled_automatically?' · Automatically paused':''}${flag.decision_reason?' · '+flag.decision_reason:''}`));
+      const enabled=!flag.is_enabled,b=node('button',enabled?'Enable':'Disable','secondary');b.onclick=()=>confirmAction(`${enabled?'Enable':'Disable'} ${flag.feature_key.replaceAll('_',' ')}`, 'This changes experimental access globally.',async reason=>{const {error}=await client.rpc('musica_admin_set_experimental_feature_flag',{p_feature_key:flag.feature_key,p_is_enabled:enabled,p_reason:reason});if(error)throw error;await loadFeatures();});actions.append(b);row.append(info,actions);$('#feature-flags').append(row);});
+  }
+  $('#load-features').onclick=loadFeatures;
+  $('#load-mi').onclick=async()=>{
+    if(!requireAdmin())return;
+    const g=generation; text('#mi-status','Loading MI status…'); $('#mi-metrics').replaceChildren(); $('#mi-actions').replaceChildren();
+    const [trend, queue, policy]=await Promise.all([client.rpc('musica_admin_mi_trends'),client.rpc('musica_admin_safety_queue_status'),client.rpc('musica_admin_mi_policy_snapshot')]);
+    if(g!==generation || !admin)return;
+    if(trend.error || queue.error || policy.error){text('#mi-status',failMessage(trend.error||queue.error||policy.error));return;}
+    const t=trend.data||{}, q=queue.data||{}; text('#mi-status',`Checked ${date(t.generated_at)} · queue: ${q.queued||0} queued, ${q.review_required||0} awaiting review`);
+    [['Requests (24h)',t.requests_24h||0],['Critical incidents (30d)',t.critical_incidents_30d||0],['Open appeals',t.open_appeals||0],['Active protective holds',t.active_protective_actions||0]].forEach(([label,value])=>{const card=node('div');card.append(node('span',label),node('strong',value));$('#mi-metrics').append(card);});
+    const row=node('div','Protective holds are listed through the existing safety-processing review route.','status'); $('#mi-actions').append(row);
+    $('#mi-policy').textContent=JSON.stringify(policy.data||{},null,2);
+  };
+  $('#mi-policy-form').onsubmit=async e=>{e.preventDefault();if(!requireAdmin())return;const version=$('#mi-policy-version').value.trim(),policyText=$('#mi-policy-text').value.trim();const {error}=await client.rpc('musica_admin_create_mi_policy',{p_version:version,p_policy_text:policyText});if(error){text('#mi-status',failMessage(error));return;}$('#mi-policy-form').reset();text('#mi-status','Draft MI policy created. Load MI status to review it.');};
+  $('#load-activity').onclick=async()=>{
+    if(!requireAdmin())return;const g=generation;text('#activity-status','Loading recent activity…');$('#activity-list').replaceChildren();
+    const {data,error}=await client.rpc('musica_admin_list_access_audit',{p_limit:100});if(g!==generation || !admin)return;
+    if(error){text('#activity-status',failMessage(error));return;}text('#activity-status',`${data.length} recent actions`);
+    data.forEach(entry=>{const row=node('article',null,'data-row'),info=node('div');info.append(node('strong',entry.action.replaceAll('_',' ')),node('small',`Actor: ${entry.actor_user_id || 'System'}${entry.target_user_id?' · Target: '+entry.target_user_id:''}`));if(entry.after_state?.reason)info.append(node('small',entry.after_state.reason));row.append(info,node('small',date(entry.created_at)));$('#activity-list').append(row);});
+  };
+  $('#summary').onclick=()=>{
+    if(!requireAdmin() || !counts)return;
+    const body=`Musica connected queue summary\nDownloaded: ${new Date().toISOString()}\nDatabase snapshot: ${counts.generated_at || 'Not recorded'}\nSource: Supabase trusted reports only\n\n${['open','triaged','reviewed','dismissed','actioned'].map(k=>`${k}: ${Number(counts[k]||0)}`).join('\n')}\n\nCoverage gaps: CloudKit user safety reports and ads are not connected.\nAI classification and automatic emails are not active.\nThis is a factual database summary, not an AI assessment.\n`;
+    const url=URL.createObjectURL(new Blob([body],{type:'text/plain'})),link=node('a');link.href=url;link.download=`musica-queue-${new Date().toISOString().slice(0,10)}.txt`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+
+  const channel = '__MUSICA_CHANNEL__';
+  const parentOrigin = '__MUSICA_PARENT_ORIGIN__';
+  let requestId = 0;
+  const waiting = new Map();
+  let started = false;
+  function rpc(name, input={}) {
+    return new Promise(resolve => {
+      const id = ++requestId;
+      const timer = setTimeout(()=>{waiting.delete(id);resolve({data:null,error:{message:'The admin request timed out.'}});},16000);
+      waiting.set(id,result=>{clearTimeout(timer);resolve(result);});
+      window.parent.postMessage({channel,kind:'rpc',id,name,input},parentOrigin);
+    });
+  }
+  window.addEventListener('message',async event=>{
+    if(event.source!==window.parent || event.origin!==parentOrigin || event.data?.channel!==channel) return;
+    const message = event.data;
+    if(message.kind==='reply'){
+      const done=waiting.get(message.id); if(done){waiting.delete(message.id);done(message.result);}
+    }
+    if(message.kind==='start' && !started){
+      started=true;
+      client={rpc};
+      resetData();
+      text('#connection','Checking access…');
+      text('#config-status','Connected through the existing admin dashboard');
+      text('#access-status','Checking access…');
+      const result=await rpc('musica_admin_report_counts');
+      if(result.error){
+        accessMessage=result.error.message || 'Could not verify access to the app tools.';
+        text('#connection','App access not verified');
+        text('#access-status',accessMessage);
+        notice(accessMessage);
+        return;
+      }
+      admin=true;
+      text('#connection','Admin connected');$('#connection').className='badge ok';
+      text('#access-status','Existing Google sign-in verified');
+      await refresh();
+    }
+  });
+  window.parent.postMessage({channel,kind:'ready'},parentOrigin);
+  })();
+</script></body></html>
