@@ -249,6 +249,30 @@ export const MusicaRoomPage: React.FC<MusicaRoomPageProps> = ({
           </div>
         </section>
 
+        <article
+          id="96fm-opinion-line"
+          aria-labelledby="96fm-opinion-line-title"
+          className="mb-14 scroll-mt-28 rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-8"
+        >
+          <p className="mb-3 text-xs font-semibold tracking-wide text-[#ffafd6]">
+            Cork’s 96FM · <time dateTime="2026-11-13">13 November 2026</time>
+          </p>
+          <h2 id="96fm-opinion-line-title" className="text-xl font-bold text-white sm:text-2xl">
+            Musica on The Opinion Line with P.J. Coogan
+          </h2>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
+            On 13 November 2026, Rhys Kavanagh joined P.J. Coogan on Cork’s 96FM to talk about
+            building Musica and how it helps people connect through what they listen to.
+          </p>
+          <p className="mb-2 mt-6 text-sm font-semibold text-white">Listen to the interview</p>
+          <iframe
+            title="Listen to Musica on The Opinion Line with P.J. Coogan"
+            src="https://embed.acast.com/501246da-8667-4673-a4e1-d00bbc60bf36/6af6f91834f69b9edd42afc7?accentColor=ffafd6&bgColor=1b0c1a"
+            className="block h-[200px] w-full rounded-xl border-0"
+            loading="lazy"
+          />
+        </article>
+
         {/* Monitored TikTok Feed (@musica__app) */}
         {tiktokPosts.length > 0 && (
           <section className="mb-14 rounded-3xl border border-[#d2459a]/35 bg-gradient-to-br from-[#23061a]/85 via-[#150410]/90 to-[#0d020a]/95 p-6 sm:p-8 space-y-6">
