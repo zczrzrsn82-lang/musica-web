@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Musica Admin</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand"><span>Musica Admin</span></div>
+        <div id="session-actions"></div>
+      </header>
+
+      <section id="login-panel" class="panel hero">
+        <h1>Keep Musica safe.</h1>
+        <p>Sign in to the internal admin workspace to moderate accounts and control approved experimental features. Every privileged request is verified by Supabase on the server.</p>
+        <button id="google-login" class="primary">Continue with Google</button>
+        <p id="login-message" class="status" aria-live="polite"></p>
+      </section>
+
+      <div id="admin-shell" hidden>
+        <section class="panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">WHAT'S NEW</p>
+              <h2>Publish an update card</h2>
+            </div>
+          </div>
+          <p class="muted">The card appears once for the matching app version. Publishing that version again creates a new revision and shows it again.</p>
+          <form id="whats-new-form" class="release-form">
+            <div class="form-grid">
+              <label>App version<input id="whats-new-version" required pattern="[0-9]+\.[0-9]+\.[0-9]+" placeholder="3.4.0" /></label>
+              <label>Heading<input id="whats-new-eyebrow" required maxlength="40" value="Musica" /></label>
+              <label>Title<input id="whats-new-title" required maxlength="60" value="What's New" /></label>
+              <label>Button label<input id="whats-new-button-title" required maxlength="40" value="Explore Now" /></label>
+              <label>Button opens<select id="whats-new-primary-destination"></select></label>
+            </div>
+            <label>Summary<textarea id="whats-new-summary" required maxlength="240" rows="3" placeholder="A fresh update with new features and improvements."></textarea></label>
+            <div class="section-heading compact"><h3>Feature rows</h3><button id="add-whats-new-item" class="secondary" type="button">Add row</button></div>
+            <div id="whats-new-items" class="release-items"></div>
+            <div class="form-actions">
+              <button class="primary" type="submit">Publish update</button>
+              <button id="unpublish-whats-new" class="danger" type="button">Unpublish version</button>
+            </div>
+          </form>
+          <p id="whats-new-status" class="status" aria-live="polite"></p>
+          <div id="whats-new-releases" class="results"></div>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">ACCOUNT MODERATION</p>
+              <h2>Find an account</h2>
+            </div>
+          </div>
+          <form id="account-search" class="search-row">
+            <input id="account-query" type="search" minlength="2" placeholder="Username, display name, or permanent ID" autocomplete="off" />
+            <button class="primary" type="submit">Search</button>
+          </form>
+          <p id="account-status" class="status" aria-live="polite"></p>
+          <div id="account-results" class="results"></div>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">GLOBAL FEATURE FLAGS</p>
+              <h2>Experimental access</h2>
+            </div>
+          </div>
+          <p class="muted">Changes are audited server-side. Use a clear reason for every global change.</p>
+          <div id="feature-flags" class="feature-grid"></div>
+          <p id="feature-status" class="status" aria-live="polite"></p>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">APP ICON AVAILABILITY</p>
+              <h2>Control bundled icons</h2>
+            </div>
+          </div>
+          <p class="muted">Disable a broken icon remotely. This removes it from the app picker without changing the bundled app binary.</p>
+          <div id="app-icons" class="feature-grid"></div>
+          <p id="app-icon-status" class="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </main>
+
+    <script src="./config.js"></script>
+    <script src="./vendor/supabase.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
